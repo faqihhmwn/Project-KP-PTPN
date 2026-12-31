@@ -3,24 +3,23 @@
 namespace App\Exports;
 
 use App\Models\RekapitulasiObat;
-use Illuminate\Http\Request;
+use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromQuery;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class AnalisisObatExport implements FromQuery, WithHeadings, WithMapping, WithStyles, ShouldAutoSize, WithTitle
+class AnalisisObatExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping, WithStyles, WithTitle
 {
-    protected $request;
-
-    public function __construct(Request $request)
-    {
-        $this->request = $request;
-    }
+    /**
+     * @param  array  $saring  lihat RekapitulasiObat::scopeAnalisis()
+     * @param  int|null  $unitId  Batasi ke satu unit; null berarti semua unit (khusus admin).
+     */
+    public function __construct(private array $saring, private ?int $unitId = null) {}
 
     public function title(): string
     {
@@ -29,66 +28,35 @@ class AnalisisObatExport implements FromQuery, WithHeadings, WithMapping, WithSt
 
     public function query()
     {
-        $query = RekapitulasiObat::query(); // Hapus ->with()
-
-        if ($this->request->filled('obat')) {
-            $query->whereHas('obat', function ($q) {
-                $q->where('nama_obat', 'like', '%' . $this->request->obat . '%');
-            });
-        }
-
-        if ($this->request->filled('jenis')) {
-            $query->whereHas('obat', function ($q) {
-                $q->where('jenis_obat', 'like', '%' . $this->request->jenis . '%');
-            });
-        }
-
-        if ($this->request->filled('start_date') && $this->request->filled('end_date')) {
-            $start = Carbon::parse($this->request->start_date)->startOfDay();
-            $end = Carbon::parse($this->request->end_date)->endOfDay();
-            $query->whereBetween('tanggal', [$start, $end]);
-        }
-
-        return $query->orderBy('tanggal', 'asc');
+        return RekapitulasiObat::analisis($this->saring, $this->unitId);
     }
 
     public function headings(): array
     {
+        return ['Tanggal', 'Nama Obat', 'Jenis Obat', 'Stok Awal', 'Jumlah Masuk', 'Jumlah Keluar', 'Sisa Stok', 'Unit'];
+    }
+
+    /**
+     * @param  RekapitulasiObat  $rekap
+     */
+    public function map($rekap): array
+    {
         return [
-            'Tanggal',
-            'Nama Obat',
-            'Jenis Obat',
-            'Stok Awal',
-            'Jumlah Masuk',
-            'Jumlah Keluar',
-            'Sisa Stok',
-            'Unit',
+            Carbon::parse($rekap->tanggal)->format('d-m-Y'),
+            $rekap->obat->nama_obat ?? '-',
+            $rekap->obat->jenis_obat ?? '-',
+            $rekap->stok_awal,
+            $rekap->jumlah_masuk,
+            $rekap->jumlah_keluar,
+            $rekap->sisa_stok,
+            $rekap->unit->nama ?? '-',
         ];
     }
 
-    public function map($item): array
-    {
-        $item->loadMissing(['obat', 'unit']); 
-
-        return [
-            Carbon::parse($item->tanggal)->format('d-m-Y'),
-            $item->obat->nama_obat ?? '-',
-            $item->obat->jenis_obat ?? '-',
-            $item->stok_awal,
-            $item->jumlah_masuk,
-            $item->jumlah_keluar,
-            $item->sisa_stok,
-            $item->unit->nama ?? '-',
-        ];
-    }
-
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): array
     {
         return [
-            1 => ['font' => ['bold' => true], 'fill' => [
-                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                'startColor' => ['rgb' => 'D9E1F2']
-            ]],
+            1 => ['font' => ['bold' => true], 'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'D9E1F2']]],
         ];
     }
 }

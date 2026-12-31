@@ -13,4 +13,13 @@ class RekapitulasiValidasiGlobal extends Model
     ];
 
     public $timestamps = true;
+
+    protected $casts = [
+        'validated_at' => 'datetime',
+    ];
+
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class, 'validated_by');
+    }
 }

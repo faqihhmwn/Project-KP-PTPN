@@ -1,5 +1,5 @@
 <div class="modal fade" id="editModal{{ $item->id }}" tabindex="-1" aria-labelledby="editModalLabel{{ $item->id }}" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">
             <form action="{{ route('laporan.kategori-khusus.update', $item->id) }}" method="POST">
                 @csrf
@@ -13,21 +13,23 @@
                         <label class="form-label">Unit</label>
                         <input type="text" class="form-control" value="{{ $item->unit->nama ?? '-' }}" disabled>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Bulan</label>
-                        <select name="bulan" class="form-select" required>
-                            @foreach(range(1,12) as $b)
-                                <option value="{{$b}}" {{$item->bulan == $b ? 'selected' : ''}}>{{date('F',mktime(0,0,0,$b,1))}}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Tahun</label>
-                        <select name="tahun" class="form-select" required>
-                            @for($t=date('Y');$t>=2020;$t--)
-                                <option value="{{$t}}" {{$item->tahun == $t ? 'selected' : ''}}>{{$t}}</option>
-                            @endfor
-                        </select>
+                    <div class="row gx-3">
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Bulan</label>
+                            <select name="bulan" class="form-select" required>
+                                @foreach(range(1,12) as $b)
+                                    <option value="{{$b}}" {{$item->bulan == $b ? 'selected' : ''}}>{{ App\Support\NamaBulan::dari($b) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Tahun</label>
+                            <select name="tahun" class="form-select" required>
+                                @for($t=date('Y');$t>=2020;$t--)
+                                    <option value="{{$t}}" {{$item->tahun == $t ? 'selected' : ''}}>{{$t}}</option>
+                                @endfor
+                            </select>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Subkategori</label>

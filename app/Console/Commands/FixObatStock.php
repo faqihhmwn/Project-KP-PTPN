@@ -2,92 +2,42 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\Obat;
+use App\Models\PenerimaanObat;
+use App\Models\RekapitulasiObat;
+use Illuminate\Console\Command;
 
 class FixObatStock extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'obat:fix-stock';
+    protected $signature = 'obat:fix-stock {--dry-run : Tampilkan selisih tanpa menyimpan}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Fix obat stock calculations by recalculating stok_sisa based on transactions';
+    protected $description = 'Hitung ulang stok_sisa dari stok awal, penerimaan, dan pemakaian obat';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(): int
     {
-        $this->info('Starting obat stock fix...');
-        
-        $obats = Obat::all();
-        $fixedCount = 0;
-        
-        $this->info("Found {$obats->count()} obat records to check.");
-        
-        foreach ($obats as $obat) {
-            try {
-                // Calculate total masuk and keluar from transactions
-                $totalMasuk = $obat->transaksiObats()
-                    ->where('tipe_transaksi', 'masuk')
-                    ->sum('jumlah_masuk') ?? 0;
-                    
-                $totalKeluar = $obat->transaksiObats()
-                    ->where('tipe_transaksi', 'keluar')
-                    ->sum('jumlah_keluar') ?? 0;
-                
-                // Calculate correct stok_sisa
-                $correctStokSisa = $obat->stok_awal + $totalMasuk - $totalKeluar;
-                
-                // Check if current stok_sisa is incorrect
-                if ($obat->stok_sisa != $correctStokSisa) {
-                    $oldStokSisa = $obat->stok_sisa;
-                    
-                    // Update the obat record
-                    $obat->update([
-                        'stok_masuk' => $totalMasuk,
-                        'stok_keluar' => $totalKeluar,
-                        'stok_sisa' => $correctStokSisa
-                    ]);
-                    
-                    $this->line("Fixed {$obat->nama_obat}: {$oldStokSisa} → {$correctStokSisa}");
-                    $fixedCount++;
-                } else {
-                    $this->line("✓ {$obat->nama_obat}: stock is correct ({$obat->stok_sisa})");
-                }
-                
-            } catch (\Exception $e) {
-                // If there's an error (like missing transaksi table), set stok_sisa = stok_awal
-                if ($obat->stok_sisa != $obat->stok_awal) {
-                    $oldStokSisa = $obat->stok_sisa;
-                    
-                    $obat->update([
-                        'stok_masuk' => 0,
-                        'stok_keluar' => 0,
-                        'stok_sisa' => $obat->stok_awal
-                    ]);
-                    
-                    $this->line("Reset {$obat->nama_obat}: {$oldStokSisa} → {$obat->stok_awal} (no transactions)");
-                    $fixedCount++;
-                }
+        $diperbaiki = 0;
+
+        foreach (Obat::orderBy('id')->lazy() as $obat) {
+            $masuk = PenerimaanObat::where('obat_id', $obat->id)->where('unit_id', $obat->unit_id)->sum('jumlah_masuk');
+            $keluar = RekapitulasiObat::where('obat_id', $obat->id)->where('unit_id', $obat->unit_id)->sum('jumlah_keluar');
+            $stokSisa = $obat->stok_awal + $masuk - $keluar;
+
+            if ($obat->stok_sisa === $stokSisa) {
+                continue;
+            }
+
+            $this->line("{$obat->nama_obat} (#{$obat->id}): ".($obat->stok_sisa ?? 'kosong')." -> $stokSisa");
+            $diperbaiki++;
+
+            if (! $this->option('dry-run')) {
+                $obat->update(['stok_sisa' => $stokSisa]);
             }
         }
-        
-        $this->info("Stock fix completed!");
-        $this->info("Fixed {$fixedCount} obat records.");
-        
-        if ($fixedCount > 0) {
-            $this->warn("Please refresh your browser to see the updated stock values.");
-        }
-        
-        return Command::SUCCESS;
+
+        $this->info($this->option('dry-run')
+            ? "$diperbaiki obat perlu diperbaiki. Belum ada yang disimpan."
+            : "$diperbaiki obat diperbaiki.");
+
+        return self::SUCCESS;
     }
 }

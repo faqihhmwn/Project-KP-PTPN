@@ -1,19 +1,18 @@
 <?php
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
+use App\Models\Unit;
+use App\Models\User;
 
-    $response->assertStatus(200);
-});
-
-test('new users can register', function () {
-    $response = $this->post('/register', [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
+it('menutup registrasi publik', function () {
+    $this->get('/register')->assertNotFound();
+    $this->post('/register', [
+        'name' => 'Penyusup',
+        'email' => 'penyusup@example.test',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ]);
+        'unit_id' => Unit::create(['nama' => 'UNIT UJI'])->id,
+    ])->assertNotFound();
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
 });

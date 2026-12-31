@@ -27,17 +27,34 @@ class PenerimaanObat extends Model
     'jumlah_masuk',
     'tanggal_masuk',
     'catatan',
-    'user_id', 
+    'user_id',
+    'admin_id',
 ];
 
 
+    /**
+     * Termasuk obat yang sudah dihapus, karena riwayatnya masih ditampilkan.
+     */
     public function obat()
     {
-        return $this->belongsTo(Obat::class);
+        return $this->belongsTo(Obat::class)->withTrashed();
     }
 
     public function unit()
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Admin yang terakhir menyimpan; NULL jika disimpan oleh akun unit.
+     */
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class);
     }
 }

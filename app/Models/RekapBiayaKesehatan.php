@@ -14,9 +14,14 @@ class RekapBiayaKesehatan extends Model
         'bulan_id',
         'kategori_biaya_id',
         'total_biaya_kesehatan',
-        'cakupan_semua_unit',
         'cakupan_semua_bulan',
         'cakupan_semua_kategori',
+    ];
+
+    protected $casts = [
+        'validasi' => 'boolean',
+        'cakupan_semua_bulan' => 'boolean',
+        'cakupan_semua_kategori' => 'boolean',
     ];
 
     // Relasi

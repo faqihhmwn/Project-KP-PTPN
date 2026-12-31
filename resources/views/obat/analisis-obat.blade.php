@@ -1,76 +1,84 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 
 @section('title', 'Analisis Penggunaan Obat')
 
 @section('content')
-    <div class="container">
-        <h4 class="my-3">📊 Analisis Penggunaan Obat</h4>
+    <div class="sk-kepala">
+        <div>
+            <h1 class="sk-judul">Analisis Penggunaan Obat</h1>
+            <p class="sk-sub">Telusuri pemakaian obat menurut rentang tanggal, nama, atau jenis.</p>
+        </div>
+    </div>
 
-        <form method="GET" action="{{ route('obat.analisis.obat') }}" class="row g-3 mb-4">
-            <div class="col-md-3">
-                <label for="start_date" class="form-label">Dari Tanggal</label>
-                <input type="date" name="start_date" id="start_date" value="{{ request('start_date') }}"
-                    class="form-control">
-            </div>
-            <div class="col-md-3">
-                <label for="end_date" class="form-label">Sampai Tanggal</label>
-                <input type="date" name="end_date" id="end_date" value="{{ request('end_date') }}" class="form-control">
-            </div>
+    @include('layouts.admin-lte.parts.pesan')
 
-            <div class="col-md-3">
-                <label for="obat" class="form-label">Nama Obat</label>
-                <input type="text" name="obat" id="obat" value="{{ request('obat') }}" class="form-control">
-            </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form method="GET" action="{{ route($rute.'analisis.obat') }}" class="row g-3 align-items-end">
+                <div class="col-12 col-sm-6 col-lg">
+                    <label for="start_date" class="form-label">Dari Tanggal</label>
+                    <input type="date" name="start_date" id="start_date" value="{{ request('start_date') }}" class="form-control">
+                </div>
+                <div class="col-12 col-sm-6 col-lg">
+                    <label for="end_date" class="form-label">Sampai Tanggal</label>
+                    <input type="date" name="end_date" id="end_date" value="{{ request('end_date') }}" class="form-control">
+                </div>
+                <div class="col-12 col-sm-6 col-lg">
+                    <label for="obat" class="form-label">Nama Obat</label>
+                    <input type="text" name="obat" id="obat" value="{{ request('obat') }}" class="form-control">
+                </div>
+                <div class="col-12 col-sm-6 col-lg">
+                    <label for="jenis" class="form-label">Jenis Obat</label>
+                    <input type="text" name="jenis" id="jenis" value="{{ request('jenis') }}" class="form-control">
+                </div>
+                <div class="col-12 col-lg-auto d-grid">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Tampilkan</button>
+                </div>
+            </form>
+        </div>
 
-            <div class="col-md-3">
-                <label for="jenis" class="form-label">Jenis Obat</label>
-                <input type="text" name="jenis" id="jenis" value="{{ request('jenis') }}" class="form-control">
-            </div>
+        <div class="card-header">
+            <h2 class="sk-kartu-judul">Riwayat pemakaian</h2>
+            <form action="{{ route($rute.'analisis.obat.export') }}" method="GET" class="sk-aksi sk-aksi-penuh">
+                <input type="hidden" name="obat" value="{{ request('obat') }}">
+                <input type="hidden" name="jenis" value="{{ request('jenis') }}">
+                <input type="hidden" name="start_date" value="{{ request('start_date') }}">
+                <input type="hidden" name="end_date" value="{{ request('end_date') }}">
+                <button type="submit" class="btn btn-outline-success">
+                    <i class="bi bi-file-earmark-excel"></i> Export Excel
+                </button>
+            </form>
+        </div>
 
-            <div class="col-md-12 d-flex justify-content-between">
-                <button type="submit" class="btn btn-primary">Filter</button>
-                {{-- <a href="{{ route('obat.analisis.obat.export', request()->all()) }}" class="btn btn-success">Export</a> --}}
-            </div>
-        </form>
-
-        <form action="{{ route('obat.analisis.obat.export') }}" method="GET" class="d-inline">
-            <input type="hidden" name="obat" value="{{ request('obat') }}">
-            <input type="hidden" name="jenis" value="{{ request('jenis') }}">
-            <input type="hidden" name="start_date" value="{{ request('start_date') }}">
-            <input type="hidden" name="end_date" value="{{ request('end_date') }}">
-            <button type="submit" class="btn btn-success mb-3">
-                <i class="bi bi-file-earmark-excel"></i> Export Excel
-            </button>
-        </form>
-
-
-
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped">
+        <div class="table-responsive sk-tabel sk-tabel-tinggi">
+            <table class="table table-hover">
                 <thead>
                     <tr>
                         <th>Nama Obat</th>
                         <th>Jenis</th>
                         <th>Tanggal</th>
-                        <th>Jumlah Keluar</th>
-                        {{-- <th>Total Biaya</th> --}}
+                        <th class="text-end">Jumlah Keluar</th>
                         <th>Unit</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($data as $row)
                         <tr>
-                            <td>{{ $row->obat->nama_obat }}</td>
+                            <td class="fw-semibold">{{ $row->obat->nama_obat ?? 'Obat tidak ditemukan' }}{{ $row->obat?->trashed() ? ' (dihapus)' : '' }}</td>
                             <td>{{ $row->obat->jenis_obat ?? '-' }}</td>
-                            <td>{{ \Carbon\Carbon::parse($row->tanggal)->format('d M Y') }}</td>
-                            <td>{{ $row->jumlah_keluar }}</td>
-                            {{-- <td>Rp {{ number_format($row->jumlah_keluar * ($row->obat->harga_satuan ?? 0), 0, ',', '.') }}
-                            </td> --}}
+                            <td class="sk-tetap">{{ \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y') }}</td>
+                            <td class="text-end">{{ $row->jumlah_keluar }}</td>
                             <td>{{ $row->unit->nama ?? '-' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center">Tidak ada data ditemukan.</td>
+                            <td colspan="5">
+                                <div class="sk-kosong">
+                                    <i class="bi bi-search"></i>
+                                    <strong>Tidak ada data ditemukan.</strong>
+                                    Perlebar rentang tanggal atau kosongkan nama dan jenis obat.
+                                </div>
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

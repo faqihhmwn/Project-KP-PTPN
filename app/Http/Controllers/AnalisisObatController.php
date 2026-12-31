@@ -2,52 +2,40 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\RekapitulasiObat;
-use Carbon\Carbon;
-use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\AnalisisObatExport;
+use App\Models\RekapitulasiObat;
+use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * Dipakai route unit dan admin: unit hanya melihat datanya sendiri, admin melihat semua unit.
+ */
 class AnalisisObatController extends Controller
 {
-        public function index(Request $request)
-        {
-            $query = RekapitulasiObat::with(['obat', 'unit'])
-                ->where('unit_id', auth()->user()->unit_id); // Filter sesuai unit user login
-
-            // ✅ Filter: Nama obat
-            if ($request->filled('obat')) {
-                $query->whereHas('obat', function ($q) use ($request) {
-                    $q->where('nama_obat', 'like', '%' . $request->obat . '%');
-                });
-            }
-
-            // ✅ Filter: Jenis obat
-            if ($request->filled('jenis')) {
-                $query->whereHas('obat', function ($q) use ($request) {
-                    $q->where('jenis_obat', 'like', '%' . $request->jenis . '%');
-                });
-            }
-
-            // ✅ Filter: Periode
-            if ($request->filled('start_date') && $request->filled('end_date')) {
-                $start = Carbon::parse($request->start_date)->startOfDay();
-                $end = Carbon::parse($request->end_date)->endOfDay();
-                $query->whereBetween('tanggal', [$start, $end]);
-            }
-
-            $data = $query->orderBy('tanggal', 'asc')->get();
-
-            return view('obat.analisis-obat', [
-                'data' => $data,
-                'request' => $request
-            ]);
-        }
-
-
+    public function index(Request $request)
+    {
+        return view('obat.analisis-obat', [
+            'data' => RekapitulasiObat::analisis($this->saring($request), $this->batasUnit())->get(),
+        ]);
+    }
 
     public function export(Request $request)
     {
-        return Excel::download(new AnalisisObatExport($request), 'analisis-obat.xlsx');
+        return Excel::download(new AnalisisObatExport($this->saring($request), $this->batasUnit()), 'analisis-obat.xlsx');
+    }
+
+    private function saring(Request $request): array
+    {
+        return $request->validate([
+            'obat' => ['nullable', 'string'],
+            'jenis' => ['nullable', 'string'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+        ]);
+    }
+
+    private function batasUnit(): ?int
+    {
+        return $this->adalahAdmin() ? null : $this->unitIdPengguna();
     }
 }

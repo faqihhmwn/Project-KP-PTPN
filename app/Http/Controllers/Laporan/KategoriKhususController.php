@@ -2,32 +2,39 @@
 
 namespace App\Http\Controllers\Laporan;
 
+use App\Enums\JenisLaporan;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\MenyetujuiLaporan;
+use App\Services\LaporanBulananService;
+use Illuminate\Support\Facades\Gate;
+use App\Http\Requests\Laporan\KategoriKhususRequest;
 use App\Models\InputManual;
 use App\Models\SubKategori;
 use App\Models\Unit;
 use App\Models\LaporanApproval;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use App\Exports\LaporanKategoriKhususExport;
 use Maatwebsite\Excel\Facades\Excel;
 
 class KategoriKhususController extends Controller
 {
-    const KATEGORI_ID = 21;
+    use MenyetujuiLaporan;
+
+    const JENIS = JenisLaporan::KategoriKhusus;
 
     public function index(Request $request)
     {
         $is_admin = Auth::guard('admin')->check();
         $authUser = Auth::guard('admin')->user() ?? Auth::guard('web')->user();
 
-        $subkategoris = SubKategori::where('kategori_id', self::KATEGORI_ID)->get();
-        $units = Unit::all();
+        $subkategoris = SubKategori::where('kategori_id', self::JENIS)->get();
+        // Halaman unit tidak menerima data unit lain, termasuk di JavaScript-nya
+        $units = $is_admin ? Unit::all() : collect();
 
         $query = InputManual::with(['subkategori', 'unit'])
             ->whereHas('subkategori', function ($q) {
-                $q->where('kategori_id', self::KATEGORI_ID);
+                $q->where('kategori_id', self::JENIS);
             });
 
         // Filter
@@ -42,7 +49,7 @@ class KategoriKhususController extends Controller
         if ($is_admin) {
             if ($unitId) $query->where('unit_id', $unitId);
         } else {
-            $query->where('unit_id', $authUser->unit_id);
+            $query->where('unit_id', $this->unitIdPengguna());
         }
 
         if ($subkategoriId) $query->where('subkategori_id', $subkategoriId);
@@ -56,7 +63,7 @@ class KategoriKhususController extends Controller
                       ->paginate(10)
                       ->appends($request->query());
 
-        $approvals = LaporanApproval::where('kategori_id', self::KATEGORI_ID)->get()->keyBy(function ($item) {
+        $approvals = $this->batasiKeUnit(LaporanApproval::where('kategori_id', self::JENIS))->get()->keyBy(function ($item) {
             return $item->unit_id . '-' . $item->bulan . '-' . $item->tahun;
         });
 
@@ -77,189 +84,28 @@ class KategoriKhususController extends Controller
         }
     }
 
-    public function store(Request $request)
+    public function store(KategoriKhususRequest $request, LaporanBulananService $layanan)
     {
-        $is_admin = Auth::guard('admin')->check();
-        $rules = [
-            'subkategori_id' => 'required|exists:subkategori,id',
-            'nama' => 'required|string|max:255',
-            'status' => 'required|string|max:255',
-            'jenis_disabilitas' => [
-                Rule::requiredIf($request->subkategori_id == 82),
-                'nullable',
-                'string',
-                'max:255'
-            ],
-            'keterangan' => 'nullable|string|max:255',
-            'bulan' => 'required|integer|min:1|max:12',
-            'tahun' => 'required|integer|min:2020|max:' . date('Y'),
-        ];
-        if ($is_admin) {
-            $rules['unit_id'] = 'required|exists:units,id';
-        }
-        $request->validate($rules);
-        
-        $authUser = Auth::guard('admin')->user() ?? Auth::guard('web')->user();
-        $unitId = $is_admin ? $request->unit_id : $authUser->unit_id;
-        $userId = $is_admin ? null : $authUser->id;
+        $data = new InputManual(['user_id' => Auth::guard('web')->id()]);
+        $layanan->simpanKategoriKhusus($data, self::JENIS->value, $request->isian());
 
-        $isApproved = LaporanApproval::where('unit_id', $unitId)
-            ->where('kategori_id', self::KATEGORI_ID)
-            ->where('bulan', $request->bulan)
-            ->where('tahun', $request->tahun)
-            ->exists();
-
-        if ($isApproved && !$is_admin) {
-            return back()->with('error', 'Data untuk periode ini sudah disetujui dan tidak dapat diubah.');
-        }
-        
-        InputManual::create([
-            'subkategori_id' => $request->subkategori_id,
-            'unit_id' => $unitId,
-            'user_id' => $userId,
-            'bulan' => $request->bulan,
-            'tahun' => $request->tahun,
-            'nama' => $request->nama,
-            'status' => $request->status,
-            'jenis_disabilitas' => $request->subkategori_id == 82 ? $request->jenis_disabilitas : null,
-            'keterangan' => $request->keterangan,
-        ]);
-        
         return back()->with('success', 'Data berhasil ditambahkan.');
     }
 
-    public function update(Request $request, $id)
+    public function update(KategoriKhususRequest $request, LaporanBulananService $layanan)
     {
-        $item = InputManual::findOrFail($id);
-        $is_admin = Auth::guard('admin')->check();
+        $layanan->simpanKategoriKhusus($request->dataKhusus(), self::JENIS->value, $request->isian());
 
-        // Validasi 1: Periode ASAL data tidak boleh sudah diapprove (untuk user)
-        $isCurrentPeriodApproved = LaporanApproval::where('unit_id', $item->unit_id)
-            ->where('kategori_id', self::KATEGORI_ID)
-            ->where('bulan', $item->bulan)
-            ->where('tahun', $item->tahun)
-            ->exists();
-
-        if ($isCurrentPeriodApproved && !$is_admin) {
-            return back()->with('error', 'Data untuk periode ini sudah disetujui dan tidak dapat diubah.');
-        }
-
-        // Aturan validasi dasar
-        $rules = [
-            'nama' => 'required|string|max:255',
-            'status' => 'required|string|max:255',
-            'jenis_disabilitas' => [
-                Rule::requiredIf($request->subkategori_id == 82),
-                'nullable',
-                'string',
-                'max:255'
-            ],
-            'keterangan' => 'nullable|string|max:500',
-        ];
-
-        // Tambahkan aturan validasi periode jika user yang mengedit
-        if (!$is_admin) {
-            $rules['bulan'] = 'required|integer|min:1|max:12';
-            $rules['tahun'] = 'required|integer|min:2020|max:' . date('Y');
-        } else {
-            // Admin juga bisa mengubah unit
-            $rules['unit_id'] = 'required|exists:units,id';
-        }
-        
-        $request->validate($rules);
-
-        // Validasi approval untuk periode baru (hanya untuk user)
-        if (!$is_admin) {
-            $isNewPeriodApproved = LaporanApproval::where('unit_id', $item->unit_id)
-                ->where('kategori_id', self::KATEGORI_ID)
-                ->where('bulan', $request->bulan)
-                ->where('tahun', $request->tahun)
-                ->exists();
-            if ($isNewPeriodApproved) {
-                return back()->with('error', 'Periode tujuan sudah disetujui dan data tidak bisa dipindahkan.');
-            }
-        }
-        // Tentukan data yang akan diupdate
-        $updateData = $request->only(['nama', 'status', 'jenis_disabilitas', 'keterangan']);
-        if($is_admin) {
-            $updateData = array_merge($updateData, $request->only(['unit_id', 'bulan', 'tahun', 'subkategori_id']));
-        } else {
-             $updateData = array_merge($updateData, $request->only(['bulan', 'tahun', 'subkategori_id']));
-        }
-
-        $item->update($updateData);
-        
         return back()->with('success', 'Data berhasil diperbarui.');
     }
-    
-    public function destroy($id)
+
+    public function destroy(LaporanBulananService $layanan, $id)
     {
-        $item = InputManual::findOrFail($id);
-
-        $isApproved = LaporanApproval::where('unit_id', $item->unit_id)
-            ->where('kategori_id', self::KATEGORI_ID)
-            ->where('bulan', $item->bulan)
-            ->where('tahun', $item->tahun)
-            ->exists();
-
-        if ($isApproved && !Auth::guard('admin')->check()) {
-            return back()->with('error', 'Data untuk periode ini sudah disetujui dan tidak dapat dihapus.');
-        }
-
-        if (!Auth::guard('admin')->check()) {
-            return back()->with('error', 'Anda tidak memiliki izin untuk menghapus data.');
-        }
-
-        $item->delete();
+        $data = InputManual::findOrFail($id);
+        Gate::authorize('delete', $data);
+        $layanan->hapusKategoriKhusus($data, self::JENIS->value);
 
         return back()->with('success', 'Data berhasil dihapus.');
-    }
-
-    public function approve(Request $request)
-    {
-        if (!Auth::guard('admin')->check()) {
-            return back()->with('error', 'Hanya admin yang dapat menyetujui laporan.');
-        }
-        
-        $request->validate([
-            'unit_id' => 'required|exists:units,id',
-            'bulan' => 'required|numeric|between:1,12',
-            'tahun' => 'required|numeric|min:2020',
-        ]);
-
-        LaporanApproval::updateOrCreate(
-            ['unit_id' => $request->unit_id, 'kategori_id' => self::KATEGORI_ID, 'bulan' => $request->bulan, 'tahun' => $request->tahun],
-            ['approved_by' => Auth::guard('admin')->id(), 'approved_at' => now()]
-        );
-
-        return back()->with('success', 'Data periode berhasil disetujui dan dikunci.');
-    }
-
-    public function unapprove(Request $request)
-    {
-        if (!Auth::guard('admin')->check()) {
-            return back()->with('error', 'Hanya admin yang dapat membatalkan persetujuan.');
-        }
-
-        $request->validate([
-            'unit_id' => 'required|exists:units,id',
-            'bulan' => 'required|numeric|between:1,12',
-            'tahun' => 'required|numeric|min:2020',
-        ]);
-
-        $approval = LaporanApproval::where([
-            'unit_id' => $request->unit_id,
-            'kategori_id' => self::KATEGORI_ID,
-            'bulan' => $request->bulan,
-            'tahun' => $request->tahun,
-        ])->first();
-
-        if ($approval) {
-            $approval->delete();
-            return back()->with('success', 'Persetujuan dibatalkan. Periode ini sekarang bisa diubah.');
-        }
-
-        return back()->with('error', 'Data persetujuan tidak ditemukan.');
     }
 
     public function export(Request $request)
@@ -270,7 +116,7 @@ class KategoriKhususController extends Controller
         $subkategoriId = $request->input('subkategori_id');
 
         if (Auth::guard('web')->check()) {
-            $unitId = Auth::guard('web')->user()->unit_id;
+            $unitId = $this->unitIdPengguna();
         }
 
         $fileName = 'laporan_kategori_khusus_' . date('Y-m-d_H-i-s') . '.xlsx';
