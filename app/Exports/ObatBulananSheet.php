@@ -13,6 +13,7 @@ use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -24,7 +25,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 /**
  * Satu lembar rekapitulasi obat: satu baris per obat, dua kolom (keluar, masuk) per hari.
  */
-class ObatBulananSheet implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles, WithTitle
+class ObatBulananSheet implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStrictNullComparison, WithStyles, WithTitle
 {
     private const KOLOM_OBAT = ['No', 'Nama Obat', 'Jenis', 'Harga Satuan', 'Satuan', 'Unit', 'Tanggal Kadaluarsa', 'Catatan', 'Stok Awal'];
 
@@ -84,7 +85,8 @@ class ObatBulananSheet implements FromCollection, ShouldAutoSize, WithHeadings, 
         $harian = [];
 
         for ($hari = 1; $hari <= $this->jumlahHari; $hari++) {
-            array_push($harian, $rekap->keluar($this->tanggal($hari)), $rekap->masuk($this->tanggal($hari)));
+            // Hari tanpa transaksi dibiarkan kosong; nol hanya ditulis di stok dan total
+            array_push($harian, $rekap->keluar($this->tanggal($hari)) ?: null, $rekap->masuk($this->tanggal($hari)) ?: null);
         }
 
         return [

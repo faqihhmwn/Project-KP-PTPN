@@ -140,6 +140,14 @@ it('mengekspor laporan', function (string $slug, int $kategori, int $subkategori
     expect($isi)->toContain('UNIT ALFA')->not->toContain('UNIT BETA')->and(substr_count($isi, "\n"))->toBe(2);
 })->with(semuaLaporan());
 
+it('menulis jumlah nol sebagai 0 di export', function () {
+    ($this->laporan)($this->unitA, 2, 9, ['jumlah' => 0]);
+    $this->actingAs($this->admin, 'admin');
+
+    $berkas = $this->get('/laporan/penyakit/export')->assertOk()->baseResponse->getFile()->getPathname();
+    expect(IOFactory::load($berkas)->getActiveSheet()->getCell('D2')->getValue())->toBe(0);
+});
+
 it('hanya menyediakan penghapusan untuk kependudukan, khusus admin', function () {
     $laporan = ($this->laporan)($this->unitA, 1, 1);
     $opname = ($this->laporan)($this->unitA, 3, 25);
