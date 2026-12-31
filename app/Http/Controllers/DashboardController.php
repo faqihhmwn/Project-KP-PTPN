@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\LaporanBulanan;
@@ -24,7 +25,9 @@ class DashboardController extends Controller
 
         // Mengambil semua kategori dari database
         $kategoriList = Kategori::with('subkategori')->get();
-        $units = Unit::all();
+        $units = $is_admin ? Unit::all() : collect();
+        // Akun tanpa unit tidak boleh melihat data siapa pun; 0 bukan ID unit yang sah
+        $unitPengguna = $authUser->unit_id ?? 0;
 
         // Filter
         $bulan = $request->input('bulan');
@@ -60,7 +63,7 @@ class DashboardController extends Controller
 
                     // Terapkan filter yang sama
                     if ($is_admin && $unitId) $query->where('unit_id', $unitId);
-                    if (!$is_admin) $query->where('unit_id', $authUser->unit_id);
+                    if (!$is_admin) $query->where('unit_id', $unitPengguna);
                     if ($bulan) $query->where('bulan', $bulan);
                     if ($tahun) $query->where('tahun', $tahun);
 
@@ -76,7 +79,7 @@ class DashboardController extends Controller
 
                     // Terapkan filter
                     if ($is_admin && $unitId) $query->where('unit_id', $unitId);
-                    if (!$is_admin) $query->where('unit_id', $authUser->unit_id);
+                    if (!$is_admin) $query->where('unit_id', $unitPengguna);
                     if ($bulan) $query->where('bulan', $bulan);
                     if ($tahun) $query->where('tahun', $tahun);
 
@@ -104,7 +107,7 @@ class DashboardController extends Controller
             $obatQuery = Obat::query();
 
             if ($is_admin && $unitIdObat) $obatQuery->where('unit_id', $unitIdObat);
-            if (!$is_admin) $obatQuery->where('unit_id', $authUser->unit_id);
+            if (!$is_admin) $obatQuery->where('unit_id', $unitPengguna);
             if ($searchNamaObat) $obatQuery->where('nama_obat', 'like', '%' . $searchNamaObat . '%');
             if ($searchJenisObat) $obatQuery->where('jenis_obat', 'like', '%' . $searchJenisObat . '%');
 
@@ -136,7 +139,7 @@ class DashboardController extends Controller
     {
         $request->validate([
             'bulan' => 'required|integer|between:1,12',
-            'tahun' => 'required|integer|min:2000',
+            'tahun' => 'required|integer|min:2000|max:2100',
         ]);
 
         $bulan = $request->input('bulan');
@@ -152,13 +155,9 @@ class DashboardController extends Controller
 
     public function validatePeriod(Request $request)
     {
-        if (!Auth::guard('admin')->check()) {
-            return back()->with('error', 'Hanya admin yang dapat melakukan validasi.');
-        }
-
         $request->validate([
-            'bulan' => 'required|numeric|between:1,12',
-            'tahun' => 'required|numeric|min:2020',
+            'bulan' => 'required|integer|between:1,12',
+            'tahun' => 'required|integer|min:2020|max:2100',
         ]);
 
         $bulan = $request->bulan;
@@ -167,35 +166,33 @@ class DashboardController extends Controller
         $kategoris = Kategori::all();
 
         // Validasi semua laporan untuk semua unit pada periode yang dipilih
-        foreach ($unitsToValidate as $unit) {
-            foreach ($kategoris as $kategori) {
-                LaporanApproval::updateOrCreate(
-                    [
-                        'unit_id' => $unit->id,
-                        'kategori_id' => $kategori->id,
-                        'bulan' => $bulan,
-                        'tahun' => $tahun,
-                    ],
-                    [
-                        'approved_by' => Auth::guard('admin')->id(),
-                        'approved_at' => now(),
-                    ]
-                );
+        DB::transaction(function () use ($unitsToValidate, $kategoris, $bulan, $tahun) {
+            foreach ($unitsToValidate as $unit) {
+                foreach ($kategoris as $kategori) {
+                    LaporanApproval::updateOrCreate(
+                        [
+                            'unit_id' => $unit->id,
+                            'kategori_id' => $kategori->id,
+                            'bulan' => $bulan,
+                            'tahun' => $tahun,
+                        ],
+                        [
+                            'approved_by' => Auth::guard('admin')->id(),
+                            'approved_at' => now(),
+                        ]
+                    );
+                }
             }
-        }
+        });
 
         return back()->with('success', 'Semua laporan untuk semua unit pada periode yang dipilih berhasil divalidasi.');
     }
 
     public function unvalidatePeriod(Request $request)
     {
-        if (!Auth::guard('admin')->check()) {
-            return back()->with('error', 'Hanya admin yang dapat membatalkan validasi.');
-        }
-
         $request->validate([
-            'bulan' => 'required|numeric|between:1,12',
-            'tahun' => 'required|numeric|min:2020',
+            'bulan' => 'required|integer|between:1,12',
+            'tahun' => 'required|integer|min:2020|max:2100',
         ]);
 
         LaporanApproval::where('bulan', $request->bulan)

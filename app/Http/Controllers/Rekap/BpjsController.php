@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Rekap;
 
+use App\Http\Requests\Rekap\RekapBpjsRequest;
+use App\Services\RekapBiayaService;
 use App\Http\Controllers\Controller;
 use App\Models\Bulan;
 use App\Models\KategoriIuran;
 use App\Models\RekapBpjsIuran;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Response;
-use Illuminate\Support\Facades\DB;
 
 class BpjsController extends Controller
 {
@@ -70,158 +69,38 @@ class BpjsController extends Controller
 
 }
 
-    public function store(Request $request)
+    public function store(RekapBpjsRequest $request)
     {
-        $request->validate([
-            'bulan_id' => 'required|exists:bulans,id',
-            'tahun' => 'required|integer|min:2000|max:' . date('Y'),
-            'total_iuran_bpjs' => 'required|array',
-            'total_iuran_bpjs.*' => 'required|numeric|min:0',
-        ]);
-        $tahun = $request->tahun;
-        $bulanId = $request->bulan_id;
+        $tahun = $request->integer('tahun');
+        $bulan_id = $request->integer('bulan_id');
 
-        $kategoriCount = KategoriIuran::count();
-        $existingCount = RekapBpjsIuran::where('tahun', $tahun)
-                                            ->where('bulan_id', $bulanId)
-                                            ->whereNotNull('kategori_iuran_id')
-                                            ->count();
+        RekapBiayaService::bpjs()->simpan($tahun, $bulan_id, $request->nilai());
 
-        $existingTotalRecord = RekapBpjsIuran::where('tahun', $tahun)
-                                                    ->where('bulan_id', $bulanId)
-                                                    ->whereNull('kategori_iuran_id')
-                                                    ->exists();
-
-        if ($existingCount >= $kategoriCount && $existingTotalRecord) {
-            return redirect()->route('rekap.bpjs.index', [
-                'tahun' => $tahun,
-                'bulan_id' => $bulanId,
-            ])->with('success', '⚠️ Data input sudah pernah diinputkan, silakan cek tabel kembali.');
-        }
-        
-        RekapBpjsIuran::where('tahun', $tahun)
-                            ->where('bulan_id', $bulanId)
-                            ->delete();
-
-        $totalIuranBpjsBulanIni = 0;
-
-        //Penyimpanan detail biaya
-        foreach ($request->input('total_iuran_bpjs') as $kategoriId => $valueInput) {
-            $totalIuranBpjsDetail = (int) $valueInput;
-
-            RekapBpjsIuran::create([
-                'kategori_iuran_id' => $kategoriId,
-                'bulan_id' => $bulanId,
-                'tahun' => $tahun,
-                'total_iuran_bpjs' => $totalIuranBpjsDetail,
-            ]);
-            $totalIuranBpjsBulanIni += $totalIuranBpjsDetail;
-        }
-        //Penyimpanan total biaya bulanan
-        RekapBpjsIuran::create([
-            'kategori_iuran_id' => null,
-            'bulan_id' => $bulanId,
-            'tahun' => $tahun,
-            'total_iuran_bpjs' => $totalIuranBpjsBulanIni,
-        ]);
-
-        return redirect()->route('rekap.bpjs.index', [
-            'tahun' => $tahun,
-            'bulan_id' => $bulanId,
-        ])->with('success', '✅ Data berhasil disimpan!');
+        return redirect()->route('rekap.bpjs.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil disimpan.');
     }
 
-    // Perbaikan: Ubah parameter $id menjadi $tahun dan $bulan_id
-    public function update(Request $request, $tahun, $bulan_id)
+    public function update(RekapBpjsRequest $request, int $tahun, int $bulan_id)
     {
-        $request->validate([
-            'total_iuran_bpjs' => 'required|array',
-            'total_iuran_bpjs.*' => 'required|numeric|min:0',
-        ]);
+        RekapBiayaService::bpjs()->ubah($tahun, $bulan_id, $request->nilai());
 
-        $totalRecord = RekapBpjsIuran::where('tahun', $tahun)
-                                        ->where('bulan_id', $bulan_id)
-                                        ->whereNull('kategori_iuran_id')
-                                        ->first();
-
-        if ($totalRecord && $totalRecord->validasi) {
-            return redirect()->route('rekap.bpjs.index', [
-                'tahun' => $tahun,
-                'bulan_id' => $bulan_id,
-            ])->with('error', '⚠️ Data sudah tervalidasi dan tidak bisa diedit.');
-        }
-
-        $totalIuranBpjsBulanIni = 0;
-
-        foreach ($request->input('total_iuran_bpjs') as $kategoriId => $valueInput) {
-            $totalIuranBpjsDetail = (int) $valueInput;
-
-            RekapBpjsIuran::updateOrCreate(
-                [
-                    'kategori_iuran_id' => $kategoriId,
-                    'bulan_id' => $bulan_id,
-                    'tahun' => $tahun,
-                ],
-                [
-                    'total_iuran_bpjs' => $totalIuranBpjsDetail,
-                ]
-            );
-            $totalIuranBpjsBulanIni += $totalIuranBpjsDetail;
-        }
-
-        RekapBpjsIuran::updateOrCreate(
-            [
-                'kategori_iuran_id' => null,
-                'bulan_id' => $bulan_id,
-                'tahun' => $tahun,
-            ],
-            [
-                'total_iuran_bpjs' => $totalIuranBpjsBulanIni,
-            ]
-        );
-
-        return redirect()->route('rekap.bpjs.index', [
-            'tahun' => $tahun,
-            'bulan' => $bulan_id,
-        ])->with('success', '✅ Data berhasil diperbarui!');
+        return redirect()->route('rekap.bpjs.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil diperbarui.');
     }
 
-    public function destroy(Request $request, $tahun, $bulan_id)
+    public function destroy(int $tahun, int $bulan_id)
     {
-        $totalRecord = RekapBpjsIuran::where('tahun', $tahun)
-                                        ->where('bulan_id', $bulan_id)
-                                        ->whereNull('kategori_iuran_id')
-                                        ->first();
+        RekapBiayaService::bpjs()->hapus($tahun, $bulan_id);
 
-        if ($totalRecord && $totalRecord->validasi) {
-            return redirect()->route('rekap.bpjs.index', [
-                'tahun' => $tahun,
-                'bulan' => $bulan_id,
-            ])->with('error', '❌ Data sudah tervalidasi dan tidak bisa dihapus.');
-        }
-
-            RekapBpjsIuran::where('tahun', $tahun)
-                            ->where('bulan_id', $bulan_id)
-                            ->delete();
-
-        return redirect()->route('rekap.bpjs.index', [
-            'tahun' => $tahun,
-        ])->with('success', '🗑️ Semua data untuk bulan ini berhasil dihapus.');
+        return redirect()->route('rekap.bpjs.index', ['tahun' => $tahun])
+            ->with('success', 'Semua data untuk bulan ini berhasil dihapus.');
     }
 
-    public function validateRekap(Request $request, $tahun, $bulan_id)
+    public function validateRekap(int $tahun, int $bulan_id)
     {
-        $totalRecord = RekapBpjsIuran::where('tahun', $tahun)
-                                        ->where('bulan_id', $bulan_id)
-                                        ->whereNull('kategori_iuran_id')
-                                        ->firstOrFail();
+        RekapBiayaService::bpjs()->validasi($tahun, $bulan_id);
 
-        $totalRecord->validasi = true;
-        $totalRecord->save();
-
-        return redirect()->route('rekap.bpjs.index', [
-            'tahun' => $tahun,
-            'bulan' => $bulan_id,
-        ])->with('success', '✅ Data berhasil divalidasi!');
+        return redirect()->route('rekap.bpjs.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil divalidasi.');
     }
 }

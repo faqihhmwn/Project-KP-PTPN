@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\Rekap;
 
+use App\Http\Requests\Rekap\RekapRegionalRequest;
+use App\Services\RekapBiayaService;
+use App\Http\Requests\Rekap\BiayaTersediaRequest;
 use App\Http\Controllers\Controller;
 use App\Models\Bulan;
 use App\Models\KategoriBiaya;
 use App\Models\RekapBiayaKesehatan;
 use App\Models\BiayaTersedia;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
 
 class RegionalController extends Controller
@@ -88,206 +89,59 @@ class RegionalController extends Controller
         return view('rekap.regional', compact('bulan', 'tahun', 'selectedTahun', 'selectedBulan', 'kategori', 'grouped', 'annualTotals', 'biayaTersedia'));
     }
 
-    public function store(Request $request)
+    public function store(RekapRegionalRequest $request)
     {
-        $request->validate([
-            'bulan_id' => 'required|exists:bulans,id',
-            'tahun' => 'required|integer|min:2000|max:' . date('Y'),
-            'total_biaya_kesehatan' => 'required|array',
-            'total_biaya_kesehatan.*' => 'required|numeric|min:0',
-        ]);
-        $tahun = $request->tahun;
-        $bulanId = $request->bulan_id;
+        $tahun = $request->integer('tahun');
+        $bulan_id = $request->integer('bulan_id');
 
-        $kategoriCount = KategoriBiaya::count();
-        $existingCount = RekapBiayaKesehatan::where('tahun', $tahun)
-                                            ->where('bulan_id', $bulanId)
-                                            ->whereNotNull('kategori_biaya_id')
-                                            ->count();
+        RekapBiayaService::regional()->simpan($tahun, $bulan_id, $request->nilai());
 
-        $existingTotalRecord = RekapBiayaKesehatan::where('tahun', $tahun)
-                                                    ->where('bulan_id', $bulanId)
-                                                    ->whereNull('kategori_biaya_id')
-                                                    ->exists();
-
-        if ($existingCount >= $kategoriCount && $existingTotalRecord) {
-            return redirect()->route('rekap.regional.index', [
-                'tahun' => $tahun,
-                'bulan_id' => $bulanId,
-            ])->with('success', '⚠️ Data input sudah pernah diinputkan, silakan cek tabel kembali.');
-        }
-        
-        RekapBiayaKesehatan::where('tahun', $tahun)
-                            ->where('bulan_id', $bulanId)
-                            ->delete();
-
-        $totalBiayaKesehatanBulanIni = 0;
-
-        //Penyimpanan detail biaya
-        foreach ($request->input('total_biaya_kesehatan') as $kategoriId => $valueInput) {
-            $totalBiayaKesehatanDetail = (int) $valueInput;
-
-            RekapBiayaKesehatan::create([
-                'kategori_biaya_id' => $kategoriId,
-                'bulan_id' => $bulanId,
-                'tahun' => $tahun,
-                'total_biaya_kesehatan' => $totalBiayaKesehatanDetail,
-            ]);
-            $totalBiayaKesehatanBulanIni += $totalBiayaKesehatanDetail;
-        }
-        //Penyimpanan total biaya bulanan
-        RekapBiayaKesehatan::create([
-            'kategori_biaya_id' => null,
-            'bulan_id' => $bulanId,
-            'tahun' => $tahun,
-            'total_biaya_kesehatan' => $totalBiayaKesehatanBulanIni,
-        ]);
-
-        return redirect()->route('rekap.regional.index', [
-            'tahun' => $tahun,
-            'bulan_id' => $bulanId,
-        ])->with('success', '✅ Data berhasil disimpan!');
+        return redirect()->route('rekap.regional.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil disimpan.');
     }
 
-    // Perbaikan: Ubah parameter $id menjadi $tahun dan $bulan_id
-    // Ini akan mengubah cara Anda memanggil route update dari Blade.
-    // Jika Anda ingin tetap menggunakan {id} di route, maka Anda harus mencari tahun dan bulan_id dari $id tersebut.
-    // Saya akan asumsikan Anda akan mengubah Blade untuk mengirim tahun dan bulan_id.
-    public function update(Request $request, $tahun, $bulan_id) // <--- UBAH PARAMETER DI SINI
+    public function update(RekapRegionalRequest $request, int $tahun, int $bulan_id)
     {
-        $request->validate([
-            'total_biaya_kesehatan' => 'required|array',
-            'total_biaya_kesehatan.*' => 'required|numeric|min:0',
-        ]);
+        RekapBiayaService::regional()->ubah($tahun, $bulan_id, $request->nilai());
 
-        $totalRecord = RekapBiayaKesehatan::where('tahun', $tahun)
-                                        ->where('bulan_id', $bulan_id)
-                                        ->whereNull('kategori_biaya_id')
-                                        ->first();
-
-        if ($totalRecord && $totalRecord->validasi) {
-            return redirect()->route('rekap.regional.index', [
-                'tahun' => $tahun,
-                'bulan_id' => $bulan_id,
-            ])->with('error', '⚠️ Data sudah tervalidasi dan tidak bisa diedit.');
-        }
-
-        $totalBiayaKesehatanBulanIni = 0;
-
-        foreach ($request->input('total_biaya_kesehatan') as $kategoriId => $valueInput) {
-            $totalBiayaKesehatanDetail = (int) $valueInput;
-
-            RekapBiayaKesehatan::updateOrCreate(
-                [
-                    'kategori_biaya_id' => $kategoriId,
-                    'bulan_id' => $bulan_id,
-                    'tahun' => $tahun,
-                ],
-                [
-                    'total_biaya_kesehatan' => $totalBiayaKesehatanDetail,
-                ]
-            );
-            $totalBiayaKesehatanBulanIni += $totalBiayaKesehatanDetail;
-        }
-
-        RekapBiayaKesehatan::updateOrCreate(
-            [
-                'kategori_biaya_id' => null,
-                'bulan_id' => $bulan_id,
-                'tahun' => $tahun,
-            ],
-            [
-                'total_biaya_kesehatan' => $totalBiayaKesehatanBulanIni,
-            ]
-        );
-
-        return redirect()->route('rekap.regional.index', [
-            'tahun' => $tahun,
-            'bulan' => $bulan_id,
-        ])->with('success', '✅ Data berhasil diperbarui!');
+        return redirect()->route('rekap.regional.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil diperbarui.');
     }
 
-    public function destroy(Request $request, $tahun, $bulan_id)
+    public function destroy(int $tahun, int $bulan_id)
     {
-        $totalRecord = RekapBiayaKesehatan::where('tahun', $tahun)
-                                        ->where('bulan_id', $bulan_id)
-                                        ->whereNull('kategori_biaya_id')
-                                        ->first();
+        RekapBiayaService::regional()->hapus($tahun, $bulan_id);
 
-        if ($totalRecord && $totalRecord->validasi) {
-            return redirect()->route('rekap.regional.index', [
-                'tahun' => $tahun,
-                'bulan' => $bulan_id,
-            ])->with('error', '❌ Data sudah tervalidasi dan tidak bisa dihapus.');
-        }
-
-            RekapBiayaKesehatan::where('tahun', $tahun)
-                            ->where('bulan_id', $bulan_id)
-                            ->delete();
-
-        return redirect()->route('rekap.regional.index', [
-            'tahun' => $tahun,
-        ])->with('success', '🗑️ Semua data untuk bulan ini berhasil dihapus.');
+        return redirect()->route('rekap.regional.index', ['tahun' => $tahun])
+            ->with('success', 'Semua data untuk bulan ini berhasil dihapus.');
     }
 
-    public function validateRekap(Request $request, $tahun, $bulan_id)
+    public function validateRekap(int $tahun, int $bulan_id)
     {
-        $totalRecord = RekapBiayaKesehatan::where('tahun', $tahun)
-                                        ->where('bulan_id', $bulan_id)
-                                        ->whereNull('kategori_biaya_id')
-                                        ->firstOrFail();
+        RekapBiayaService::regional()->validasi($tahun, $bulan_id);
 
-        $totalRecord->validasi = true;
-        $totalRecord->save();
-
-        return redirect()->route('rekap.regional.index', [
-            'tahun' => $tahun,
-            'bulan' => $bulan_id,
-        ])->with('success', '✅ Data berhasil divalidasi!');
+        return redirect()->route('rekap.regional.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil divalidasi.');
     }
 
 
     //Controller Biaya Tersedia
-    public function storeOrUpdateBiayaTersedia(Request $request)
+    public function storeOrUpdateBiayaTersedia(BiayaTersediaRequest $request)
     {
-        $request->validate([
-            'tahun' => 'required|integer|min:2000|max:' . date('Y'),
-            'total_tersedia' => 'required|array',
-            'total_tersedia.*' => 'required|numeric|min:0',
-        ]);
+        $tahun = $request->integer('tahun');
+        $nilai = $request->nilai();
 
-        $tahun = $request->tahun;
-        $totalBiayaTersedia = 0;
+        DB::transaction(function () use ($tahun, $nilai) {
+            foreach ($nilai as $kategoriId => $nominal) {
+                BiayaTersedia::updateOrCreate(['tahun' => $tahun, 'kategori_biaya_id' => $kategoriId], ['total_tersedia' => $nominal]);
+            }
 
-        // Simpan atau update biaya per kategori
-        foreach ($request->input('total_tersedia') as $kategoriId => $valueInput) {
-            $nilaiBiaya = (int) $valueInput;
+            // Baris tanpa kategori menyimpan totalnya
+            BiayaTersedia::updateOrCreate(['tahun' => $tahun, 'kategori_biaya_id' => null], ['total_tersedia' => array_sum($nilai)]);
+        });
 
-            BiayaTersedia::updateOrCreate(
-                [
-                    'tahun' => $tahun,
-                    'kategori_biaya_id' => $kategoriId,
-                ],
-                [
-                    'total_tersedia' => $nilaiBiaya,
-                ]
-            );
-            $totalBiayaTersedia += $nilaiBiaya;
-        }
-
-        // Simpan atau update total biaya tersedia (dimana kategori_biaya_id adalah null)
-        BiayaTersedia::updateOrCreate(
-            [
-                'tahun' => $tahun,
-                'kategori_biaya_id' => null,
-            ],
-            [
-                'total_tersedia' => $totalBiayaTersedia,
-            ]
-        );
-
-    return redirect()->route('rekap.regional.index', ['tahun' => $tahun])
-                    ->with('success', '✅ Data Biaya Tersedia berhasil diperbarui!');
+        return redirect()->route('rekap.regional.index', ['tahun' => $tahun])
+            ->with('success', 'Data biaya tersedia berhasil diperbarui.');
     }
 
     /**
@@ -298,6 +152,6 @@ class RegionalController extends Controller
         BiayaTersedia::where('tahun', $tahun)->delete();
 
         return redirect()->route('rekap.regional.index', ['tahun' => $tahun])
-                        ->with('success', '🗑️ Data Biaya Tersedia berhasil dihapus.');
+                        ->with('success', 'Data biaya tersedia berhasil dihapus.');
     }
 }

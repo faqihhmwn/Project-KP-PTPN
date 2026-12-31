@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Rekap;
 
+use App\Http\Requests\Rekap\RekapKapitasiRequest;
+use App\Services\RekapBiayaService;
 use App\Http\Controllers\Controller;
 use App\Models\Bulan;
 use App\Models\KategoriKapitasi;
@@ -9,8 +11,6 @@ use App\Models\RekapDanaKapitasi;
 use App\Models\DanaMasuk;
 use App\Models\SisaSaldoKapitasi;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
 
 class KapitasiController extends Controller
@@ -111,185 +111,48 @@ class KapitasiController extends Controller
         return view('rekap.kapitasi', compact('bulan', 'tahun', 'selectedTahun', 'selectedBulan', 'kategori', 'grouped', 'annualTotals', 'saldoAwalTahun', 'saldoSaatIni', 'sisaSaldoPerBulan'));
     }
 
-    public function store(Request $request)
+    public function store(RekapKapitasiRequest $request)
     {
-        $request->validate([
-            'bulan_id' => 'required|exists:bulans,id',
-            'tahun' => 'required|integer|min:2025|max:' . date('Y'),
-            'total_biaya_kapitasi' => 'required|array',
-            'total_biaya_kapitasi.*' => 'required|numeric',
-            'total_dana_masuk' => 'required|numeric|min:0', // Tambahan validasi
+        $tahun = $request->integer('tahun');
+        $bulan_id = $request->integer('bulan_id');
 
-        ]);
+        DB::transaction(function () use ($request, $tahun, $bulan_id) {
+            RekapBiayaService::kapitasi()->simpan($tahun, $bulan_id, $request->nilai());
+            $this->simpanDanaMasuk($request, $tahun, $bulan_id);
+        });
 
-        $tahun = $request->tahun;
-        $bulanId = $request->bulan_id;
-
-        $kategoriCount = KategoriKapitasi::count();
-        $existingCount = RekapDanaKapitasi::where('tahun', $tahun)
-            ->where('bulan_id', $bulanId)
-            ->whereNotNull('kategori_kapitasi_id')
-            ->count();
-
-        $existingTotalRecord = RekapDanaKapitasi::where('tahun', $tahun)
-            ->where('bulan_id', $bulanId)
-            ->whereNull('kategori_kapitasi_id')
-            ->exists();
-
-        if ($existingCount >= $kategoriCount && $existingTotalRecord) {
-            return redirect()->route('rekap.kapitasi.index', [
-                'tahun' => $tahun,
-                'bulan_id' => $bulanId,
-            ])->with('success', '⚠️ Data input sudah pernah diinputkan, silakan cek tabel kembali.');
-        }
-
-        RekapDanaKapitasi::where('tahun', $tahun)
-            ->where('bulan_id', $bulanId)
-            ->delete();
-
-        $totalBiayaKapitasiBulanIni = 0;
-
-        //Penyimpanan detail biaya
-        foreach ($request->input('total_biaya_kapitasi') as $kategoriId => $valueInput) {
-            $totalBiayaKapitasiDetail = (int) $valueInput;
-
-            RekapDanaKapitasi::create([
-                'kategori_kapitasi_id' => $kategoriId,
-                'bulan_id' => $bulanId,
-                'tahun' => $tahun,
-                'total_biaya_kapitasi' => $totalBiayaKapitasiDetail,
-            ]);
-            $totalBiayaKapitasiBulanIni += $totalBiayaKapitasiDetail;
-        }
-        //Penyimpanan total biaya bulanan
-        RekapDanaKapitasi::create([
-            'kategori_kapitasi_id' => null,
-            'bulan_id' => $bulanId,
-            'tahun' => $tahun,
-            'total_biaya_kapitasi' => $totalBiayaKapitasiBulanIni,
-        ]);
-
-        DanaMasuk::updateOrCreate(
-            [
-                'tahun' => $tahun,
-                'bulan_id' => $bulanId,
-            ],
-            [
-                'total_dana_masuk' => $request->total_dana_masuk,
-            ]
-        );
-
-        return redirect()->route('rekap.kapitasi.index', [
-            'tahun' => $tahun,
-            'bulan_id' => $bulanId,
-        ])->with('success', '✅ Data berhasil disimpan!');
+        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil disimpan.');
     }
 
-    public function update(Request $request, $tahun, $bulan_id)
+    public function update(RekapKapitasiRequest $request, int $tahun, int $bulan_id)
     {
-        $request->validate([
-            'total_biaya_kapitasi' => 'required|array',
-            'total_biaya_kapitasi.*' => 'required|numeric',
-        ]);
+        DB::transaction(function () use ($request, $tahun, $bulan_id) {
+            RekapBiayaService::kapitasi()->ubah($tahun, $bulan_id, $request->nilai());
+            $this->simpanDanaMasuk($request, $tahun, $bulan_id);
+        });
 
-        $totalRecord = RekapDanaKapitasi::where('tahun', $tahun)
-            ->where('bulan_id', $bulan_id)
-            ->whereNull('kategori_kapitasi_id')
-            ->first();
-
-        if ($totalRecord && $totalRecord->validasi) {
-            return redirect()->route('rekap.kapitasi.index', [
-                'tahun' => $tahun,
-                'bulan_id' => $bulan_id,
-            ])->with('error', '⚠️ Data sudah tervalidasi dan tidak bisa diedit.');
-        }
-
-        $totalBiayaKapitasiBulanIni = 0;
-
-        foreach ($request->input('total_biaya_kapitasi') as $kategoriId => $valueInput) {
-            $totalBiayaKapitasiDetail = (int) $valueInput;
-
-            RekapDanaKapitasi::updateOrCreate(
-                [
-                    'kategori_kapitasi_id' => $kategoriId,
-                    'bulan_id' => $bulan_id,
-                    'tahun' => $tahun,
-                ],
-                [
-                    'total_biaya_kapitasi' => $totalBiayaKapitasiDetail,
-                ]
-            );
-            $totalBiayaKapitasiBulanIni += $totalBiayaKapitasiDetail;
-        }
-
-        RekapDanaKapitasi::updateOrCreate(
-            [
-                'kategori_kapitasi_id' => null,
-                'bulan_id' => $bulan_id,
-                'tahun' => $tahun,
-            ],
-            [
-                'total_biaya_kapitasi' => $totalBiayaKapitasiBulanIni,
-            ]
-        );
-
-        DanaMasuk::updateOrCreate(
-            [
-                'tahun' => $tahun,
-                'bulan_id' => $bulan_id,
-            ],
-            [
-                'total_dana_masuk' => $request->total_dana_masuk,
-            ]
-        );
-
-        return redirect()->route('rekap.kapitasi.index', [
-            'tahun' => $tahun,
-            'bulan' => $bulan_id,
-        ])->with('success', '✅ Data berhasil diperbarui!');
+        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil diperbarui.');
     }
 
-    public function destroy(Request $request, $tahun, $bulan_id)
+    public function destroy(int $tahun, int $bulan_id)
     {
-        $totalRecord = RekapDanaKapitasi::where('tahun', $tahun)
-            ->where('bulan_id', $bulan_id)
-            ->whereNull('kategori_kapitasi_id')
-            ->first();
+        DB::transaction(function () use ($tahun, $bulan_id) {
+            RekapBiayaService::kapitasi()->hapus($tahun, $bulan_id);
+            DanaMasuk::where('tahun', $tahun)->where('bulan_id', $bulan_id)->delete();
+        });
 
-        if ($totalRecord && $totalRecord->validasi) {
-            return redirect()->route('rekap.kapitasi.index', [
-                'tahun' => $tahun,
-                'bulan' => $bulan_id,
-            ])->with('error', '❌ Data sudah tervalidasi dan tidak bisa dihapus.');
-        }
-
-        RekapDanaKapitasi::where('tahun', $tahun)
-            ->where('bulan_id', $bulan_id)
-            ->delete();
-
-        DanaMasuk::where('tahun', $tahun)
-            ->where('bulan_id', $bulan_id)
-            ->delete();
-
-        return redirect()->route('rekap.kapitasi.index', [
-            'tahun' => $tahun,
-        ])->with('success', '🗑️ Semua data untuk bulan ini berhasil dihapus.');
+        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun])
+            ->with('success', 'Semua data untuk bulan ini berhasil dihapus.');
     }
 
-    public function validateRekap(Request $request, $tahun, $bulan_id)
+    public function validateRekap(int $tahun, int $bulan_id)
     {
-        $totalRecord = RekapDanaKapitasi::where('tahun', $tahun)
-            ->where('bulan_id', $bulan_id)
-            ->whereNull('kategori_kapitasi_id')
-            ->firstOrFail();
+        RekapBiayaService::kapitasi()->validasi($tahun, $bulan_id);
 
-        $totalRecord->validasi = true;
-        $totalRecord->save();
-
-        return redirect()->route('rekap.kapitasi.index', [
-            'tahun' => $tahun,
-            'bulan' => $bulan_id,
-        ])->with('success', '✅ Data berhasil divalidasi!');
+        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
+            ->with('success', 'Data berhasil divalidasi.');
     }
 
     public function updateSaldoAwal(Request $request, $tahun)
@@ -299,10 +162,10 @@ class KapitasiController extends Controller
         ]);
 
         $request->validate([
-            'saldo_awal_tahun' => 'required|numeric|min:0',
+            'saldo_awal_tahun' => 'required|integer|min:0|max:999999999999999',
         ]);
 
-        $updatedData = SisaSaldoKapitasi::updateOrCreate(
+        SisaSaldoKapitasi::updateOrCreate(
             ['tahun' => $tahun],
             [
                 'bulan_id' => null,
@@ -312,6 +175,14 @@ class KapitasiController extends Controller
 
         return redirect()
             ->route('rekap.kapitasi.index', ['tahun' => $tahun])
-            ->with('success', '✅ Saldo awal tahun berhasil diperbarui.');
+            ->with('success', 'Saldo awal tahun berhasil diperbarui.');
+    }
+
+    private function simpanDanaMasuk(RekapKapitasiRequest $request, int $tahun, int $bulanId): void
+    {
+        DanaMasuk::updateOrCreate(
+            ['tahun' => $tahun, 'bulan_id' => $bulanId],
+            ['total_dana_masuk' => $request->integer('total_dana_masuk')]
+        );
     }
 }

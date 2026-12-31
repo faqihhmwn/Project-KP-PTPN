@@ -3,12 +3,7 @@
 <div class="container mt-4">
     <h3 class="mb-4">Rekapitulasi Biaya Kesehatan - PTPN Regional 7</h3>
 
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+    @include('layout.parts.pesan')
 
     <form method="GET" action="{{ route('rekap.regional.index') }}">
         <div class="row mb-3">

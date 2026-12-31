@@ -12,6 +12,8 @@
         @endif
     </div>
 
+    @include('layout.parts.pesan')
+
     {{-- Tabs --}}
     <ul class="nav nav-tabs mb-3" id="dashboardTab" role="tablist">
         <li class="nav-item" role="presentation">
@@ -224,14 +226,10 @@
     const kategoriChart = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: {
-                !!json_encode(array_column($ringkasan, 'nama')) !!
-            },
+            labels: @json(array_column($ringkasan, 'nama')),
             datasets: [{
                 label: 'Jumlah Laporan',
-                data: {
-                    !!json_encode(array_column($ringkasan, 'total')) !!
-                },
+                data: @json(array_column($ringkasan, 'total')),
                 backgroundColor: 'rgba(54, 162, 235, 0.7)',
                 borderColor: 'rgba(54, 162, 235, 1)',
                 borderWidth: 1

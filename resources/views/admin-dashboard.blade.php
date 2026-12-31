@@ -7,8 +7,7 @@
         Selamat datang, {{ $authUser->name }}! Anda masuk sebagai Admin Pusat.
     </div>
 
-    @if (session('success'))<div class="alert alert-success alert-dismissible fade show" role="alert">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
-    @if (session('error'))<div class="alert alert-danger alert-dismissible fade show" role="alert">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
+    @include('layout.parts.pesan')
 
     {{-- Tabs --}}
     <ul class="nav nav-tabs mb-3" id="dashboardTab" role="tablist">
@@ -245,10 +244,10 @@
     const kategoriChart = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: {!! json_encode(array_column($ringkasan, 'nama')) !!},
+            labels: @json(array_column($ringkasan, 'nama')),
             datasets: [{
                 label: 'Jumlah Laporan',
-                data: {!! json_encode(array_column($ringkasan, 'total')) !!},
+                data: @json(array_column($ringkasan, 'total')),
                 backgroundColor: 'rgba(54, 162, 235, 0.7)',
                 borderColor: 'rgba(54, 162, 235, 1)',
                 borderWidth: 1
