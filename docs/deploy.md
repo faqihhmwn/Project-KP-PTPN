@@ -130,7 +130,7 @@ php artisan route:cache
 php artisan view:cache
 ```
 
-Jalankan ulang `config:cache` setiap kali `.env` berubah. Muat ulang PHP-FPM jika server memakai OPcache.
+Jalankan ulang `config:cache` setiap kali `.env` berubah. Jangan pernah menjalankan tes di server produksi: dengan cache ini, tes akan mengosongkan database produksi. Muat ulang PHP-FPM jika server memakai OPcache.
 
 Pendaftaran mandiri tidak tersedia, jadi buat akun baru lewat terminal:
 

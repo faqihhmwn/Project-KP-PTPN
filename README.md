@@ -120,10 +120,12 @@ Opsi `--acak` membuat kata sandi acak dan menampilkannya sekali saja. Nilai `--u
 ## Menjalankan tes
 
 ```bash
-php artisan test
+composer test
 ```
 
-Tes memakai SQLite di memori, jadi database di `.env` tidak tersentuh. Aset harus sudah dibangun dengan `npm run build`.
+Perintah itu membersihkan cache konfigurasi, lalu menjalankan `php artisan test`. Tes memakai SQLite di memori, dan aset harus sudah dibangun dengan `npm run build`.
+
+> **Jangan jalankan tes saat cache konfigurasi aktif.** Setelah `php artisan config:cache`, tes mengabaikan `phpunit.xml` dan **mengosongkan database di `.env`**. Jalankan `php artisan config:clear` dulu jika memakai `php artisan test` langsung.
 
 Untuk menguji di MariaDB, buat database **kosong khusus tes**, lalu salin konfigurasi tesnya:
 
@@ -134,6 +136,7 @@ cp phpunit.xml phpunit.mariadb.xml
 Di salinan itu, ubah `DB_CONNECTION` menjadi `mariadb` dan `DB_DATABASE` menjadi nama database tes. Host, pengguna, dan kata sandi diambil dari `.env`. Setelah itu jalankan:
 
 ```bash
+php artisan config:clear
 php artisan test --configuration=phpunit.mariadb.xml
 ```
 
