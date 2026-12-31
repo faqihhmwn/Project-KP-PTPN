@@ -44,7 +44,7 @@
                                 alt="User Image" />
                             <p>
                                 {{ Auth::user()->name }} - {{ Auth::user()->unit->nama ?? '-' }}
-                                <small>Bergabung sejak {{ Auth::user()->created_at->translatedFormat('F Y') }}</small>
+                                <small>Bergabung sejak {{ Auth::user()->created_at?->translatedFormat('F Y') ?? '-' }}</small>
                             </p>
                         </li>
                         <!-- lainnya... -->

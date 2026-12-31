@@ -7,8 +7,8 @@
         <div>
             <x-input-label for="login_as" :value="__('Login Sebagai')" />
             <select id="login_as" name="login_as" class="block mt-1 w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 dark:focus:border-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-600 rounded-md shadow-sm">
-                <option value="user" selected>User (Unit)</option>
-                <option value="admin">Admin</option>
+                <option value="user">User (Unit)</option>
+                <option value="admin" @selected(old('login_as') === 'admin')>Admin</option>
             </select>
         </div>
 
