@@ -66,11 +66,6 @@
                     <td>@if($isRowApproved)<span class="badge bg-success">Disetujui</span>@else<span class="badge bg-warning text-dark">Menunggu</span>@endif</td>
                     <td class="d-flex gap-2">
                         <a href="#" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ $row->id }}">Edit</a>
-                        <!-- <form action="{{ route('laporan.kematian.destroy', $row->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini secara permanen?')"> -->
-                        <!-- @csrf -->
-                        <!-- @method('DELETE') -->
-                        <!-- <button type="submit" class="btn btn-sm btn-danger">Hapus</button> -->
-                        <!-- </form> -->
                     </td>
                 </tr>
                 @include('admin.laporan.modal.modal-kematian')

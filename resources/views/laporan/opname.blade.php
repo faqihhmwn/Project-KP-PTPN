@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="container mt-4">
-    <h3 class="mb-4">Laporan Penyakit (Unit {{ $authUser->unit->nama ?? '' }})</h3>
+    <h3 class="mb-4">Laporan Opname (Unit {{ $authUser->unit->nama ?? '' }})</h3>
 
     {{-- Notifikasi --}}
     @if (session('success'))<div class="alert alert-success alert-dismissible fade show" role="alert">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
@@ -62,7 +62,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <p class="fw-bold">Filter Data Laporan</p>
-            <form id="filter-form" method="GET" action="{{ route('laporan.penyakit.index') }}" class="row g-3 align-items-end">
+            <form id="filter-form" method="GET" action="{{ route('laporan.opname.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-3"><label>Unit</label><input type="text" class="form-control" value="{{ $authUser->unit->nama }}" disabled></div>
                 <div class="col-md-3"><label>Filter Bulan</label><select name="bulan" class="form-select">
                         <option value="">Semua Bulan</option>@foreach (range(1, 12) as $b)<option value="{{ $b }}" {{ $bulan == $b ? 'selected' : '' }}>{{ \Carbon\Carbon::create()->month($b)->translatedFormat('F') }}</option>@endforeach
@@ -80,7 +80,7 @@
 
     {{-- Container untuk memuat tabel data via AJAX --}}
     <div id="data-content-container">
-        @include('laporan.partials.penyakit_table')
+        @include('laporan.partials.opname_table')
     </div>
 </div>
 
@@ -123,11 +123,7 @@
         const existsAlert = document.getElementById('data-exists-alert');
         const approvals = @json($approvals);
         const existingData = @json($existingData);
-        const unitId = {
-            {
-                $authUser - > unit_id
-            }
-        };
+        const unitId = @json($authUser->unit_id);
 
         function checkPeriodStatus() {
             if (!bulanSelect.value || !tahunSelect.value) {

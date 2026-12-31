@@ -75,7 +75,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <p class="fw-bold">Filter dan Persetujuan</p>
-            <form id="filter-form" method="GET" class="row g-3 mb-3 align-items-end">
+            <form id="filter-form" method="GET" action="{{ route('laporan.kependudukan.index') }}" class="row g-3 mb-3 align-items-end">
                 <div class="col-md-3"><label>Filter Unit</label><select name="unit_id" class="form-select"><option value="">Semua Unit</option>@foreach ($units as $unit)<option value="{{ $unit->id }}" {{ $unitId == $unit->id ? 'selected' : '' }}>{{ $unit->nama }}</option>@endforeach</select></div>
                 <div class="col-md-3"><label>Filter Bulan</label><select name="bulan" class="form-select"><option value="">Semua Bulan</option>@foreach (range(1, 12) as $b)<option value="{{ $b }}" {{ $bulan == $b ? 'selected' : '' }}>{{ \Carbon\Carbon::create()->month($b)->translatedFormat('F') }}</option>@endforeach</select></div>
                 <div class="col-md-3"><label>Filter Tahun</label><select name="tahun" class="form-select"><option value="">Semua Tahun</option>@for ($y = date('Y'); $y >= 2020; $y--)<option value="{{ $y }}" {{ $tahun == $y ? 'selected' : '' }}>{{ $y }}</option>@endfor</select></div>
@@ -97,42 +97,38 @@
 
     {{-- Container untuk tabel yang akan di-refresh via AJAX --}}
     <div id="data-tersimpan-container">
-        @include('admin.laporan.partials.kependudukan_table')
+        @include('admin.laporan.partials.kependudukan_admin_content')
     </div>
 </div>
 
-{{-- Script untuk AJAX Pagination --}}
+{{-- Filter dan paginasi via AJAX, tanpa memuat ulang halaman --}}
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script>
-$(document).ready(function() {
-    $(document).on('click', '#data-tersimpan-container .pagination a', function(event) {
-        event.preventDefault();
-        var url = $(this).attr('href');
-        
-        $.ajax({
-            url: url,
-            success: function(data) {
-                $('#data-tersimpan-container').html(data);
-                window.history.pushState({ path: url }, '', url);
-            },
-            error: function() {
-                alert('Gagal memuat data. Silakan coba lagi.');
-            }
-        });
-    }
+    $(document).ready(function() {
+        function fetchData(url) {
+            $.ajax({
+                url: url,
+                success: function(data) {
+                    $('#data-tersimpan-container').html(data);
+                    window.history.pushState({ path: url }, '', url);
+                },
+                error: function() {
+                    alert('Gagal memuat data. Silakan coba lagi.');
+                }
+            });
+        }
 
         // Menangani klik pada link paginasi
-    $(document).on('click', '#data-tersimpan-container .pagination a', function(event) {
-        event.preventDefault(); 
-        var url = $(this).attr('href');
-        fetchData(url);
-    });
+        $(document).on('click', '#data-tersimpan-container .pagination a', function(event) {
+            event.preventDefault();
+            fetchData($(this).attr('href'));
+        });
 
-    // Menangani submit form filter
-    $('#filter-form').on('submit', function(event) {
-        event.preventDefault();
-        var url = $(this).attr('action') + '?' + $(this).serialize();
-        fetchData(url);
+        // Menangani submit form filter
+        $('#filter-form').on('submit', function(event) {
+            event.preventDefault();
+            fetchData($(this).attr('action') + '?' + $(this).serialize());
+        });
     });
 </script>
 @endsection

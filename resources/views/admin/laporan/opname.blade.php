@@ -71,7 +71,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <p class="fw-bold">Filter Data Laporan</p>
-            <form id="filter-form" method="GET" action="{{ route('laporan.metode-kb.index') }}" class="row g-3 align-items-end">
+            <form id="filter-form" method="GET" action="{{ route('laporan.opname.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-3"><label>Filter Unit</label><select name="unit_id" class="form-select">
                         <option value="">Semua Unit</option>@foreach ($units as $unit)<option value="{{ $unit->id }}" {{ $unitId == $unit->id ? 'selected' : '' }}>{{ $unit->nama }}</option>@endforeach
                     </select></div>

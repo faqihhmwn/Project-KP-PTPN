@@ -316,27 +316,6 @@
     </script>
 
     {{-- Script alert otomatis hilang --}}
-    {{-- Notifikasi session --}}
-    <script>
-        @if (session('success'))
-            <div id="session-alert" class="alert alert-success alert-dismissible fade show m-4" role="alert">
-                {{ session('success') }}
-            </div> @endif
-
-        {{-- Konten --}}
-        @isset($header)
-            <header class="...">
-                ...
-            </header>
-        @endisset
-
-        <main>
-          @yield('content')
-        </main>
-    </div>
-    </script>
-
-    {{-- Script alert otomatis hilang --}}
     <script>
         setTimeout(() => {
             const alert = document.getElementById('session-alert');

@@ -8,7 +8,6 @@ use App\Models\TransaksiObat;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\ObatImport;
 use App\Exports\ObatExport;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;

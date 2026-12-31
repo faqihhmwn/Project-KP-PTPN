@@ -123,11 +123,7 @@
         const existsAlert = document.getElementById('data-exists-alert');
         const approvals = @json($approvals);
         const existingData = @json($existingData);
-        const unitId = {
-            {
-                $authUser - > unit_id
-            }
-        };
+        const unitId = @json($authUser->unit_id);
 
         function checkPeriodStatus() {
             if (!bulanSelect.value || !tahunSelect.value) {

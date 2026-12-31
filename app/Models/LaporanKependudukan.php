@@ -45,6 +45,6 @@ class LaporanKependudukan extends Model
      */
     public function subkategori()
     {
-        return $this->belongsTo(Subkategori::class);
+        return $this->belongsTo(SubKategori::class);
     }
 }

@@ -131,5 +131,6 @@
                     var url = $(this).attr('action') + '?' + $(this).serialize();
                     fetchData(url);
                 });
+    });
 </script>
 @endsection

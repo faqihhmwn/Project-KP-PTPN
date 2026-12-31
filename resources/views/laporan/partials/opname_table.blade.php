@@ -48,7 +48,7 @@
                     </td>
                 </tr>
                 @if(!$isApproved)
-                    @include('laporan.modal.modal-penyakit')
+                    @include('laporan.modal.modal-opname')
                 @endif
                 @empty
                 <tr><td colspan="8" class="text-center">Belum ada data.</td></tr>

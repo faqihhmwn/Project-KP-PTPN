@@ -32,7 +32,6 @@ use App\Http\Controllers\Admin\AdminAnalisisObatController;
 use App\Http\Controllers\Rekap\RegionalController;
 use App\Http\Controllers\Rekap\KapitasiController;
 use App\Http\Controllers\Rekap\BpjsController;
-use App\Http\Controllers\Rekap\SisaSaldoController;
 
 use App\Http\Controllers\Rekap\RekapBiayaKesehatanExportController;
 use App\Http\Controllers\Rekap\BpjsExportController;
@@ -71,8 +70,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::put('/password', [\App\Http\Controllers\PasswordController::class, 'update'])->middleware('auth')->name('password.update');
-
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
 require __DIR__ . '/auth.php';
@@ -92,7 +89,6 @@ Route::prefix('laporan/penyakit')->middleware('auth:web,admin')->name('laporan.p
     Route::get('/', [PenyakitController::class, 'index'])->name('index');
     Route::post('/store', [PenyakitController::class, 'store'])->name('store');
     Route::put('/update/{id}', [PenyakitController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [PenyakitController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [PenyakitController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [PenyakitController::class, 'unapprove'])->name('unapprove');
 
@@ -103,7 +99,6 @@ Route::prefix('laporan/opname')->middleware('auth:web,admin')->name('laporan.opn
     Route::get('/', [OpnameController::class, 'index'])->name('index');
     Route::post('/store', [OpnameController::class, 'store'])->name('store');
     Route::put('/update/{id}', [OpnameController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [OpnameController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [OpnameController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [OpnameController::class, 'unapprove'])->name('unapprove');
 
@@ -114,7 +109,6 @@ Route::prefix('laporan/penyakit-kronis')->middleware('auth:web,admin')->name('la
     Route::get('/', [PenyakitKronisController::class, 'index'])->name('index');
     Route::post('/store', [PenyakitKronisController::class, 'store'])->name('store');
     Route::put('/update/{id}', [PenyakitKronisController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [PenyakitKronisController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [PenyakitKronisController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [PenyakitKronisController::class, 'unapprove'])->name('unapprove');
 
@@ -125,7 +119,6 @@ Route::prefix('laporan/konsultasi-klinik')->middleware('auth:web,admin')->name('
     Route::get('/', [KonsultasiKlinikController::class, 'index'])->name('index');
     Route::post('/store', [KonsultasiKlinikController::class, 'store'])->name('store');
     Route::put('/update/{id}', [KonsultasiKlinikController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [KonsultasiKlinikController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [KonsultasiKlinikController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [KonsultasiKlinikController::class, 'unapprove'])->name('unapprove');
 
@@ -136,7 +129,6 @@ Route::prefix('laporan/cuti-sakit')->middleware('auth:web,admin')->name('laporan
     Route::get('/', [CutiSakitController::class, 'index'])->name('index');
     Route::post('/store', [CutiSakitController::class, 'store'])->name('store');
     Route::put('/update/{id}', [CutiSakitController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [CutiSakitController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [CutiSakitController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [CutiSakitController::class, 'unapprove'])->name('unapprove');
 
@@ -147,7 +139,6 @@ Route::prefix('laporan/peserta-kb')->middleware('auth:web,admin')->name('laporan
     Route::get('/', [PesertaKbController::class, 'index'])->name('index');
     Route::post('/store', [PesertaKbController::class, 'store'])->name('store');
     Route::put('/update/{id}', [PesertaKbController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [PesertaKbController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [PesertaKbController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [PesertaKbController::class, 'unapprove'])->name('unapprove');
 
@@ -158,7 +149,6 @@ Route::prefix('laporan/metode-kb')->middleware('auth:web,admin')->name('laporan.
     Route::get('/', [MetodeKbController::class, 'index'])->name('index');
     Route::post('/store', [MetodeKbController::class, 'store'])->name('store');
     Route::put('/update/{id}', [MetodeKbController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [MetodeKbController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [MetodeKbController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [MetodeKbController::class, 'unapprove'])->name('unapprove');
 
@@ -169,7 +159,6 @@ Route::prefix('laporan/kehamilan')->middleware('auth:web,admin')->name('laporan.
     Route::get('/', [KehamilanController::class, 'index'])->name('index');
     Route::post('/store', [KehamilanController::class, 'store'])->name('store');
     Route::put('/update/{id}', [KehamilanController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [KehamilanController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [KehamilanController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [KehamilanController::class, 'unapprove'])->name('unapprove');
 
@@ -180,7 +169,6 @@ Route::prefix('laporan/imunisasi')->middleware('auth:web,admin')->name('laporan.
     Route::get('/', [ImunisasiController::class, 'index'])->name('index');
     Route::post('/store', [ImunisasiController::class, 'store'])->name('store');
     Route::put('/update/{id}', [ImunisasiController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [ImunisasiController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [ImunisasiController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [ImunisasiController::class, 'unapprove'])->name('unapprove');
 
@@ -191,7 +179,6 @@ Route::prefix('laporan/kematian')->middleware('auth:web,admin')->name('laporan.k
     Route::get('/', [KematianController::class, 'index'])->name('index');
     Route::post('/store', [KematianController::class, 'store'])->name('store');
     Route::put('/update/{id}', [KematianController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [KematianController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [KematianController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [KematianController::class, 'unapprove'])->name('unapprove');
 
@@ -202,7 +189,6 @@ Route::prefix('laporan/klaim-asuransi')->middleware('auth:web,admin')->name('lap
     Route::get('/', [KlaimAsuransiController::class, 'index'])->name('index');
     Route::post('/store', [KlaimAsuransiController::class, 'store'])->name('store');
     Route::put('/update/{id}', [KlaimAsuransiController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [KlaimAsuransiController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [KlaimAsuransiController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [KlaimAsuransiController::class, 'unapprove'])->name('unapprove');
 
@@ -213,7 +199,6 @@ Route::prefix('laporan/kecelakaan-kerja')->middleware('auth:web,admin')->name('l
     Route::get('/', [KecelakaanKerjaController::class, 'index'])->name('index');
     Route::post('/store', [KecelakaanKerjaController::class, 'store'])->name('store');
     Route::put('/update/{id}', [KecelakaanKerjaController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [KecelakaanKerjaController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [KecelakaanKerjaController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [KecelakaanKerjaController::class, 'unapprove'])->name('unapprove');
 
@@ -224,7 +209,6 @@ Route::prefix('laporan/sakit-berkepanjangan')->middleware('auth:web,admin')->nam
     Route::get('/', [SakitBerkepanjanganController::class, 'index'])->name('index');
     Route::post('/store', [SakitBerkepanjanganController::class, 'store'])->name('store');
     Route::put('/update/{id}', [SakitBerkepanjanganController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [SakitBerkepanjanganController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [SakitBerkepanjanganController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [SakitBerkepanjanganController::class, 'unapprove'])->name('unapprove');
 
@@ -235,7 +219,6 @@ Route::prefix('laporan/absensi-dokter-honorer')->middleware('auth:web,admin')->n
     Route::get('/', [AbsensiDokterHonorController::class, 'index'])->name('index');
     Route::post('/store', [AbsensiDokterHonorController::class, 'store'])->name('store');
     Route::put('/update/{id}', [AbsensiDokterHonorController::class, 'update'])->name('update');
-    Route::delete('/destroy/{id}', [AbsensiDokterHonorController::class, 'destroy'])->name('destroy');
     Route::post('/approve', [AbsensiDokterHonorController::class, 'approve'])->name('approve');
     Route::post('/unapprove', [AbsensiDokterHonorController::class, 'unapprove'])->name('unapprove');
 
@@ -339,13 +322,6 @@ Route::prefix('admin/obat')->name('admin.obat.')->middleware('auth:admin')->grou
     Route::get('/rekapitulasi/bulanan', [AdminObatController::class, 'rekapitulasi'])->name('rekapitulasi');
     Route::get('/obat/export', [AdminRekapitulasiExportController::class, 'export'])->name('export');
     Route::get('/{obat}/rekapitulasi', [AdminObatController::class, 'showRekapitulasi'])->name('rekapitulasi.detail');
-
-    // Transaksi
-    Route::post('/{obat}/transaksi', [AdminObatController::class, 'addTransaksi'])->name('transaksi.store');
-    Route::post('/{obat}/transaksi-harian', [AdminObatController::class, 'updateTransaksiHarian'])->name('transaksi.harian');
-
-    // Import
-    Route::post('/import', [AdminObatController::class, 'import'])->name('import');
 
     // Penerimaan Obat
     Route::post('/obat/penerimaan/store', [AdminPenerimaanObatController::class, 'store'])->name('penerimaan.store');

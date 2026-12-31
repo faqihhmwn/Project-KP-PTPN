@@ -306,37 +306,11 @@
                 </div>
                 <form action="{{ route('obat.export') }}" method="GET" id="exportForm" target="_blank">
                     <div class="modal-body">
-                        <div class="row">
-                        <input type="hidden" name="start_date" value="{{ \Carbon\Carbon::now()->startOfMonth()->format('Y-m-d') }}">
-                        <input type="hidden" name="end_date" value="{{ \Carbon\Carbon::now()->endOfMonth()->format('Y-m-d') }}">
-
-                            <!-- <div class="col-md-6">
-                                <label for="start_date" class="form-label">Tanggal Mulai</label>
-                                <input type="date" class="form-control" id="start_date" name="start_date"
-                                    value="{{ request('tahun') && request('bulan') ? \Carbon\Carbon::create(request('tahun'), request('bulan'))->startOfMonth()->format('Y-m-d') : \Carbon\Carbon::now()->startOfMonth()->format('Y-m-d') }}"
-                                    required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="end_date" class="form-label">Tanggal Selesai</label>
-                                <input type="date" class="form-control" id="end_date" name="end_date"
-                                    value="{{ request('tahun') && request('bulan') ? \Carbon\Carbon::create(request('tahun'), request('bulan'))->endOfMonth()->format('Y-m-d') : \Carbon\Carbon::now()->endOfMonth()->format('Y-m-d') }}"
-                                    required>
-                            </div> -->
-                        </div>
-                        <div class="row mt-3">
-                            <div class="col-12">
-                                <div class="form-check">
-                                    <!-- <input class="form-check-input" type="checkbox" id="include_daily"
-                                        name="include_daily" value="1"> -->
-                                    <!-- <label class="form-check-label" for="include_daily">
-                                        Sertakan data harian (maksimal 31 hari)
-                                    </label> -->
-                                    <!-- <small class="form-text text-muted">
-                                        Data harian akan ditampilkan jika range tanggal kurang dari 32 hari
-                                    </small> -->
-                                </div>
-                            </div>
-                        </div>
+                        @php
+                            $awalPeriode = \Carbon\Carbon::createFromDate((int) $tahun, (int) $bulan, 1);
+                        @endphp
+                        <input type="hidden" name="start_date" value="{{ $awalPeriode->copy()->startOfMonth()->format('Y-m-d') }}">
+                        <input type="hidden" name="end_date" value="{{ $awalPeriode->copy()->endOfMonth()->format('Y-m-d') }}">
                         <div class="alert alert-info mt-3">
                             <i class="fas fa-info-circle"></i>
                             <strong>Catatan:</strong>
@@ -687,51 +661,6 @@
 
 
     <script>
-        // Validasi export modal
-        document.getElementById('start_date').addEventListener('change', function() {
-            const startDate = new Date(this.value);
-            const endDateInput = document.getElementById('end_date');
-            const endDate = new Date(endDateInput.value);
-
-            if (endDate < startDate) {
-                endDateInput.value = this.value;
-            }
-
-            // Set minimum date untuk end date
-            endDateInput.min = this.value;
-
-            // Set maksimum 3 bulan dari start date
-            const maxDate = new Date(startDate);
-            maxDate.setMonth(maxDate.getMonth() + 3);
-            endDateInput.max = maxDate.toISOString().split('T')[0];
-        });
-
-        document.getElementById('end_date').addEventListener('change', function() {
-            const endDate = new Date(this.value);
-            const startDate = new Date(document.getElementById('start_date').value);
-
-            // Check if range is more than 3 months
-            const diffTime = Math.abs(endDate - startDate);
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            const diffMonths = diffDays / 30;
-
-            if (diffMonths > 3) {
-                alert('Range tanggal maksimal 3 bulan!');
-                const maxDate = new Date(startDate);
-                maxDate.setMonth(maxDate.getMonth() + 3);
-                this.value = maxDate.toISOString().split('T')[0];
-            }
-
-            // Auto check/uncheck daily data based on range
-            const includeDailyCheckbox = document.getElementById('include_daily');
-            if (diffDays <= 31) {
-                includeDailyCheckbox.disabled = false;
-            } else {
-                includeDailyCheckbox.checked = false;
-                includeDailyCheckbox.disabled = true;
-            }
-        });
-
         function updateTransaksi(input) {
                 const obatId = input.getAttribute('data-obat-id');
                 const row = input.closest('tr[data-obat-row]');
