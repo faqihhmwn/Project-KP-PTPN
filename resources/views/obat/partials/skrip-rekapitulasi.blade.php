@@ -20,11 +20,15 @@
         const semuaBaris = document.querySelectorAll('tr[data-obat-row]');
         const angka = (nilai) => parseInt(nilai, 10) || 0;
 
+        // berhasil: true = tersimpan, false = gagal, null = masih menyimpan
         function tampilkanPesan(pesan, berhasil) {
             notif.textContent = pesan;
-            notif.classList.remove('d-none', 'alert-success', 'alert-danger');
-            notif.classList.add(berhasil ? 'alert-success' : 'alert-danger');
+            notif.classList.remove('d-none', 'alert-success', 'alert-danger', 'alert-info');
+            notif.classList.add(berhasil === null ? 'alert-info' : (berhasil ? 'alert-success' : 'alert-danger'));
         }
+
+        // Pesan gagal menetap sampai diklik atau ada simpan berikutnya
+        notif.addEventListener('click', () => notif.classList.add('d-none'));
 
         async function kirim(url, isi) {
             let respons;
@@ -88,6 +92,7 @@
             });
 
             baris.querySelector('.sisa-stok').textContent = stok;
+            baris.dataset.stokStatus = stok <= 0 ? 'habis' : (stok <= 10 ? 'kritis' : (stok <= 50 ? 'menipis' : 'aman'));
             baris.querySelector('.total-biaya strong').textContent = 'Rp ' + Math.round(biaya).toLocaleString('id-ID');
         }
 
@@ -113,13 +118,15 @@
             const jumlah = angka(input.value);
 
             antrean = antrean.then(async () => {
+                tampilkanPesan('Menyimpan…', null);
+
                 try {
                     await kirim(URL_SIMPAN, {
                         obat_id: angka(baris.dataset.obatRow),
                         tanggal: input.dataset.tanggal,
                         jumlah_keluar: jumlah
                     });
-                    tampilkanPesan('Perubahan tersimpan otomatis.', true);
+                    tampilkanPesan('Tersimpan otomatis.', true);
                 } catch (error) {
                     // Jangan menimpa isian yang lebih baru
                     if (angka(input.value) === jumlah) {
@@ -127,7 +134,7 @@
                         input.dataset.nilaiLama = nilaiLama;
                         perbaruiBaris(baris);
                     }
-                    tampilkanPesan('Perubahan tidak tersimpan. ' + error.message, false);
+                    tampilkanPesan('Gagal menyimpan. ' + error.message, false);
                 }
             });
         }
@@ -171,7 +178,7 @@
         simpanRekapBtn.addEventListener('click', async function() {
             const isiTombol = this.innerHTML;
             this.disabled = true;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan…';
 
             try {
                 await antrean;
