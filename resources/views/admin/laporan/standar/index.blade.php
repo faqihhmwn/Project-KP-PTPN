@@ -3,18 +3,22 @@
 @section('title', "Laporan {$jenis->judul()}")
 
 @section('content')
-<div class="container mt-4">
-    <h3 class="mb-4">Laporan {{ $jenis->judul() }} (Admin)</h3>
+    <div class="sk-kepala">
+        <div>
+            <h1 class="sk-judul">Laporan {{ $jenis->judul() }} (Admin)</h1>
+            <p class="sk-sub">Isi laporan atas nama unit, atau periksa data yang sudah dikirim setiap unit.</p>
+        </div>
+    </div>
 
     @include('layouts.admin-lte.parts.pesan')
 
-    <div class="card mb-4">
-        <div class="card-header fw-bold">Input Data Atas Nama Unit</div>
+    <div class="card">
+        <div class="card-header"><h2 class="sk-kartu-judul">Input Data Atas Nama Unit</h2></div>
         <div class="card-body">
             <form method="POST" action="{{ $jenis->route('store') }}">
                 @csrf
-                <div class="row mb-3">
-                    <div class="col-md-3">
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-lg-3">
                         <label for="unit_id_input" class="form-label">Unit <span class="text-danger">*</span></label>
                         <select name="unit_id" id="unit_id_input" class="form-select" required>
                             <option value="">-- Pilih Unit --</option>
@@ -26,11 +30,12 @@
                     @include('laporan.standar.pilihan-periode')
                 </div>
                 @include('laporan.standar.isian-jumlah')
-                <button type="submit" class="btn btn-primary mt-3">Simpan Data</button>
+                <div class="sk-aksi-form sk-aksi-penuh">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Simpan Data</button>
+                </div>
             </form>
         </div>
     </div>
 
     @include('laporan.standar.data-tersimpan')
-</div>
 @endsection

@@ -3,36 +3,41 @@
 @section('title', "Laporan {$jenis->judul()}")
 
 @section('content')
-<div class="container mt-4">
-    <h3 class="mb-4">Laporan {{ $jenis->judul() }} (Unit {{ $unit->nama }})</h3>
+    <div class="sk-kepala">
+        <div>
+            <h1 class="sk-judul">Laporan {{ $jenis->judul() }} (Unit {{ $unit->nama }})</h1>
+            <p class="sk-sub">Isi jumlah per bulan. Data yang sudah tersimpan diubah lewat tombol Edit di tabel.</p>
+        </div>
+    </div>
 
     @include('layouts.admin-lte.parts.pesan')
 
-    <div class="card mb-4">
-        <div class="card-header fw-bold">Input Laporan Bulanan</div>
+    <div class="card">
+        <div class="card-header"><h2 class="sk-kartu-judul">Input Laporan Bulanan</h2></div>
         <div class="card-body">
             <form method="POST" action="{{ $jenis->route('store') }}">
                 @csrf
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <label class="form-label">Unit</label>
-                        <input type="text" class="form-control" value="{{ $unit->nama }}" disabled>
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-lg-3">
+                        <label class="form-label" for="unit_tampil">Unit</label>
+                        <input type="text" id="unit_tampil" class="form-control" value="{{ $unit->nama }}" disabled>
                     </div>
                     @include('laporan.standar.pilihan-periode')
                 </div>
 
                 <fieldset id="input-form-content">
-                    <div id="data-exists-alert" class="alert alert-warning" style="display: none;">Data untuk periode ini sudah ada. Silahkan gunakan fitur "Edit" untuk mengubahnya.</div>
-                    <div id="approval-status-alert" class="alert alert-danger" style="display: none;">Data untuk periode ini sudah disetujui dan tidak dapat diubah.</div>
+                    <div id="data-exists-alert" class="alert alert-warning" style="display: none;">Data untuk periode ini sudah ada. Gunakan tombol Edit di tabel untuk mengubahnya.</div>
+                    <div id="approval-status-alert" class="alert sk-terkunci" style="display: none;">Data untuk periode ini sudah disetujui dan tidak dapat diubah.</div>
                     @include('laporan.standar.isian-jumlah')
-                    <button type="submit" class="btn btn-primary">Simpan Data</button>
+                    <div class="sk-aksi-form sk-aksi-penuh">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Simpan Data</button>
+                    </div>
                 </fieldset>
             </form>
         </div>
     </div>
 
     @include('laporan.standar.data-tersimpan')
-</div>
 @endsection
 
 @push('scripts')

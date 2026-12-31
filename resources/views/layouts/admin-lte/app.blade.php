@@ -10,14 +10,15 @@
     <title>@hasSection('title')@yield('title') | @endif{{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/img/sidebar/logo-ptpn.png') }}">
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css"
-        integrity="sha256-tXJfXfp6Ewt1ilPzLDtQnJV4hclT9XuaZUKyUvmyr+Q=" crossorigin="anonymous">
+    @include('layouts.partials.font')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.10.1/styles/overlayscrollbars.min.css"
         integrity="sha256-tZHrRjVqNSRyWg2wbppGnT833E/Ys0DHWGwT04GiqQg=" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
         integrity="sha256-9kPW/n5nn53j4WMRYAxe9c1rCY96Oogo/MKSVdKzPmI=" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('assets/css/adminlte.css') }}">
+    {{-- Tema aplikasi; harus sesudah AdminLTE. Tanggal berkas dipakai agar cache browser ikut diperbarui --}}
+    <link rel="stylesheet" href="{{ asset('assets/css/simpelkes.css') }}?v={{ @filemtime(public_path('assets/css/simpelkes.css')) }}">
     @stack('styles')
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
@@ -26,7 +27,9 @@
         @include('layouts.admin-lte.parts.sidebar')
 
         <main class="app-main">
-            @yield('content')
+            <div class="sk-halaman">
+                @yield('content')
+            </div>
         </main>
 
         @include('layouts.admin-lte.parts.footer')

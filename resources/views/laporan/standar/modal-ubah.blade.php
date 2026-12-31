@@ -1,5 +1,5 @@
 <div class="modal fade" id="editModal{{ $row->id }}" tabindex="-1" aria-labelledby="editModalLabel{{ $row->id }}" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">
             <form action="{{ $jenis->route('update', $row->id) }}" method="POST">
                 @csrf
@@ -17,19 +17,19 @@
                         <label class="form-label">Subkategori</label>
                         <input type="text" class="form-control" value="{{ $row->subkategori->nama }}" disabled>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
+                    <div class="row gx-3">
+                        <div class="col-6 mb-3">
                             <label class="form-label">Bulan</label>
                             <input type="text" class="form-control" value="{{ App\Support\NamaBulan::dari($row->bulan) }}" disabled>
                         </div>
-                        <div class="col-md-6 mb-3">
+                        <div class="col-6 mb-3">
                             <label class="form-label">Tahun</label>
                             <input type="text" class="form-control" value="{{ $row->tahun }}" disabled>
                         </div>
                     </div>
                     <div class="mb-3">
                         <label for="jumlah{{ $row->id }}" class="form-label">Jumlah</label>
-                        <input type="number" name="jumlah" id="jumlah{{ $row->id }}" class="form-control" min="0" value="{{ $row->jumlah }}" required>
+                        <input type="number" name="jumlah" id="jumlah{{ $row->id }}" class="form-control sk-input-angka" inputmode="numeric" min="0" value="{{ $row->jumlah }}" required>
                     </div>
                 </div>
                 <div class="modal-footer">

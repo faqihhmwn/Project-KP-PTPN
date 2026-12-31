@@ -1,104 +1,81 @@
-<aside class="app-sidebar bg-blue-dark shadow" data-bs-theme="dark">
-  <!--begin::Sidebar Brand-->
-  <div class="sidebar-brand">
-    <a href="{{ route('dashboard') }}" class="brand-link">
-      <img src="{{ asset('assets/img/sidebar/logo-ptpn.png') }}" class="brand-image opacity-75 shadow" alt="Logo PTPN" />
-      <span class="brand-text fw-light">Simpelkes PTPN 7</span>
-    </a>
-  </div>
-  <!--end::Sidebar Brand-->
+@php
+    $adalahAdmin = Auth::guard('admin')->check();
+    $ruteObat = $adalahAdmin ? 'admin.obat.' : 'obat.';
 
-  <!--begin::Sidebar Wrapper-->
-  <div class="sidebar-wrapper">
-    <nav class="mt-2">
-      <!--begin::Sidebar Menu-->
-      <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
-        <li class="nav-item">
-          <a href="{{ route('dashboard') }}" class="nav-link">
-            <i class="nav-icon bi bi-house"></i>
-            <p>Dashboard</p>
-          </a>
-        </li>
+    // Judul kelompok => [nama route, ikon, tulisan, pola route yang menandai menu ini aktif]
+    $kelompokMenu = array_filter([
+        'Rekapitulasi biaya' => $adalahAdmin ? [
+            ['rekap.regional.index', 'bi-cash-stack', 'Biaya Kesehatan', ['rekap.regional.*']],
+            ['rekap.bpjs.index', 'bi-shield-check', 'Iuran BPJS', ['rekap.bpjs.*']],
+            ['rekap.kapitasi.index', 'bi-wallet2', 'Dana Kapitasi', ['rekap.kapitasi.*']],
+        ] : [],
+        'Farmasi' => [
+            [$ruteObat.'dashboard', 'bi-capsule-pill', 'Ringkasan Farmasi', [$ruteObat.'dashboard']],
+            [$ruteObat.'index', 'bi-list-ul', 'Daftar Obat', [$ruteObat.'index', $ruteObat.'show', $ruteObat.'edit', $ruteObat.'create', 'obat.show', 'obat.edit']],
+            [$ruteObat.'rekapitulasi', 'bi-table', 'Rekapitulasi Harian', [$ruteObat.'rekapitulasi', 'obat.rekapitulasi.detail', 'admin.obat.rekapitulasi.detail']],
+            [$ruteObat.'analisis.obat', 'bi-graph-up', 'Analisis Obat', [$ruteObat.'analisis.*']],
+        ],
+    ]);
+@endphp
 
-        <!-- Tombol buka offcanvas -->
-        <li class="nav-item">
-          <a href="#" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#laporanSidebar" aria-controls="laporanSidebar">
-            <i class="nav-icon bi bi-journal-medical"></i>
-            <p>Laporan Kesehatan</p>
-          </a>
-        </li>
-
-        <!-- rekap biaya -->
-        @if (Auth::guard('admin')->check())
-        <li class="nav-item has-treeview">
-          <a href="#" class="nav-link">
-            <i class="nav-icon fa-solid fa-money-bill-transfer"></i>
-            <p>
-              Rekapitulasi Biaya
-              <i class="right bi bi-chevron-down"></i>
-            </p>
-          </a>
-          <ul class="nav nav-treeview ps-3">
-            <li class="nav-item">
-              <a href="{{ route('rekap.regional.index') }}" class="nav-link">
-                <i class="bi bi-chevron-right nav-icon"></i>
-                <p>PTPN I Regional 7</p>
-              </a>
-            </li>
-            <li class="nav-item">
-              <a href="{{ route('rekap.bpjs.index') }}" class="nav-link">
-                <i class="bi bi-chevron-right nav-icon"></i>
-                <p>Iuran BPJS</p>
-              </a>
-            </li>
-            <li class="nav-item">
-              <a href="{{ route('rekap.kapitasi.index') }}" class="nav-link">
-                <i class="bi bi-chevron-right nav-icon"></i>
-                <p>Dana Kapitasi</p>
-              </a>
-            </li>
-          </ul>
-        </li>
-      @endif
-
-      @php
-        $is_admin = Auth::guard('admin')->check();
-        $obat_route = $is_admin ? route('admin.obat.dashboard') : route('obat.dashboard');
-        $is_active = $is_admin ? request()->routeIs('admin.obat.*') : request()->routeIs('obat.*');
-      @endphp
-      <li class="nav-item">
-        <a href="{{ $obat_route }}" class="nav-link {{ $is_active ? 'active' : '' }}">
-          <i class="nav-icon bi bi-capsule"></i>
-          <p>
-          Farmasi
-          </p>
+<aside class="app-sidebar sk-sidebar" data-bs-theme="dark">
+    <div class="sidebar-brand">
+        <a href="{{ route('dashboard') }}" class="brand-link">
+            <span class="sk-logo"><img src="{{ asset('assets/img/sidebar/logo-ptpn.png') }}" alt="Logo Perkebunan Nusantara" width="57" height="28"></span>
+            <span class="sk-merek">Simpelkes <small>PTPN I Regional 7</small></span>
         </a>
-      </li>
-              
+    </div>
 
-        {{-- Tambahan lainnya jika diperlukan --}}
-      </ul>
-      <!--end::Sidebar Menu-->
-    </nav>
-  </div>
-  <!--end::Sidebar Wrapper-->
+    <div class="sidebar-wrapper">
+        <nav aria-label="Menu utama">
+            <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" data-accordion="false">
+                <li class="nav-item">
+                    <a href="{{ route('dashboard') }}" @class(['nav-link', 'active' => request()->routeIs('dashboard')])>
+                        <i class="nav-icon bi bi-speedometer2"></i>
+                        <p>Dashboard</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" @class(['nav-link', 'active' => request()->routeIs('laporan.*')]) role="button"
+                        data-bs-toggle="offcanvas" data-bs-target="#laporanSidebar" aria-controls="laporanSidebar">
+                        <i class="nav-icon bi bi-journal-medical"></i>
+                        <p>Laporan Kesehatan</p>
+                    </a>
+                </li>
+
+                @foreach ($kelompokMenu as $judulKelompok => $menu)
+                    <li class="nav-header">{{ $judulKelompok }}</li>
+                    @foreach ($menu as [$rute, $ikon, $tulisan, $polaAktif])
+                        <li class="nav-item">
+                            <a href="{{ route($rute) }}" @class(['nav-link', 'active' => request()->routeIs($polaAktif)])>
+                                <i class="nav-icon bi {{ $ikon }}"></i>
+                                <p>{{ $tulisan }}</p>
+                            </a>
+                        </li>
+                    @endforeach
+                @endforeach
+            </ul>
+        </nav>
+    </div>
 </aside>
 
-<!-- Offcanvas Kategori Laporan -->
-<div class="offcanvas offcanvas-end text-bg-dark" tabindex="-1" id="laporanSidebar" aria-labelledby="laporanSidebarLabel">
-  <div class="offcanvas-header">
-    <h5 class="offcanvas-title" id="laporanSidebarLabel">Laporan Kesehatan</h5>
-    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-  </div>
-  <div class="offcanvas-body overflow-auto">
-    <ul class="list-group list-group-flush">
-      @foreach (App\Enums\JenisLaporan::cases() as $jenisLaporan)
-        <li class="list-group-item bg-dark border-secondary">
-          <a href="{{ $jenisLaporan->route('index') }}" class="text-white text-decoration-none d-block">
-            {{ $jenisLaporan->judul() }}
-          </a>
-        </li>
-      @endforeach
-    </ul>
-  </div>
+{{-- Daftar jenis laporan, dibuka dari menu Laporan Kesehatan --}}
+<div class="offcanvas offcanvas-end sk-panel-laporan" tabindex="-1" id="laporanSidebar" aria-labelledby="laporanSidebarLabel">
+    <div class="offcanvas-header">
+        <div>
+            <h5 class="offcanvas-title" id="laporanSidebarLabel">Laporan Kesehatan</h5>
+            <small class="text-muted">Pilih jenis laporan</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+    </div>
+    <div class="offcanvas-body p-2">
+        <div class="list-group list-group-flush">
+            @foreach (App\Enums\JenisLaporan::cases() as $jenisLaporan)
+                @php $sedangDibuka = request()->routeIs("laporan.{$jenisLaporan->slug()}.*"); @endphp
+                <a href="{{ $jenisLaporan->route('index') }}" @class(['list-group-item list-group-item-action', 'active' => $sedangDibuka]) @if ($sedangDibuka) aria-current="page" @endif>
+                    <i class="bi bi-file-earmark-medical"></i> {{ $jenisLaporan->judul() }}
+                </a>
+            @endforeach
+        </div>
+    </div>
 </div>

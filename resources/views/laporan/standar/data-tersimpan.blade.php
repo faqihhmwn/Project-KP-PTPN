@@ -1,16 +1,12 @@
 {{-- Filter dan tabel; dipakai halaman unit dan admin --}}
 @use('App\Support\NamaBulan')
 
-<hr class="my-5">
-<h5 class="fw-bold">Data Tersimpan</h5>
-
-<div class="card mb-3">
-    <div class="card-body">
-        <p class="fw-bold">Filter Data Laporan</p>
+<div class="card">
+    <div class="card-body border-bottom">
         <form id="filter-form" method="GET" action="{{ $jenis->route('index') }}" class="row g-3 align-items-end">
             @if ($adalahAdmin)
-                <div class="col-md-3">
-                    <label for="filter_unit">Filter Unit</label>
+                <div class="col-12 col-sm-6 col-lg">
+                    <label class="form-label" for="filter_unit">Filter Unit</label>
                     <select name="unit_id" id="filter_unit" class="form-select">
                         <option value="">Semua Unit</option>
                         @foreach ($units as $pilihan)
@@ -19,13 +15,13 @@
                     </select>
                 </div>
             @else
-                <div class="col-md-3">
-                    <label>Unit</label>
-                    <input type="text" class="form-control" value="{{ $unit->nama }}" disabled>
+                <div class="col-12 col-sm-6 col-lg">
+                    <label class="form-label" for="filter_unit_tampil">Unit</label>
+                    <input type="text" id="filter_unit_tampil" class="form-control" value="{{ $unit->nama }}" disabled>
                 </div>
             @endif
-            <div class="col-md-3">
-                <label for="filter_bulan">Filter Bulan</label>
+            <div class="col-12 col-sm-6 col-lg">
+                <label class="form-label" for="filter_bulan">Filter Bulan</label>
                 <select name="bulan" id="filter_bulan" class="form-select">
                     <option value="">Semua Bulan</option>
                     @foreach (NamaBulan::SEMUA as $nomor => $nama)
@@ -33,8 +29,8 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-3">
-                <label for="filter_tahun">Filter Tahun</label>
+            <div class="col-12 col-sm-6 col-lg">
+                <label class="form-label" for="filter_tahun">Filter Tahun</label>
                 <select name="tahun" id="filter_tahun" class="form-select">
                     <option value="">Semua Tahun</option>
                     @for ($t = date('Y'); $t >= 2020; $t--)
@@ -42,8 +38,8 @@
                     @endfor
                 </select>
             </div>
-            <div class="col-md-3">
-                <label for="filter_subkategori">Filter Subkategori</label>
+            <div class="col-12 col-sm-6 col-lg">
+                <label class="form-label" for="filter_subkategori">Filter Subkategori</label>
                 <select name="subkategori_id" id="filter_subkategori" class="form-select">
                     <option value="">Semua Subkategori</option>
                     @foreach ($subkategori as $sub)
@@ -51,14 +47,16 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-12 mt-3"><button type="submit" class="btn btn-primary w-100">Tampilkan</button></div>
+            <div class="col-12 col-lg-auto d-grid">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Tampilkan</button>
+            </div>
         </form>
     </div>
-</div>
 
-{{-- Diisi ulang lewat AJAX saat filter dikirim atau pindah halaman --}}
-<div id="data-content-container">
-    @include('laporan.standar.tabel')
+    {{-- Diisi ulang lewat AJAX saat filter dikirim atau pindah halaman --}}
+    <div id="data-content-container">
+        @include('laporan.standar.tabel')
+    </div>
 </div>
 
 @push('scripts')
