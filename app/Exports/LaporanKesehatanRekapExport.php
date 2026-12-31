@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Enums\JenisLaporan;
 use App\Models\Unit;
 use App\Models\Kategori;
 use App\Models\LaporanBulanan;
@@ -23,6 +24,7 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
     protected $bulan;
     protected $tahun;
     protected $data;
+    protected $dataKhusus;
     protected $units;
     protected $kategori;
 
@@ -47,6 +49,16 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
             ->when($unitId, function ($q) use ($unitId) {
                 $q->where('unit_id', $unitId);
             })
+            ->get()
+            ->groupBy(['subkategori_id', 'unit_id']);
+
+        // Kategori Khusus dicatat per nama, jadi jumlahnya adalah banyaknya baris (sama seperti dashboard)
+        $this->dataKhusus = DB::table('input_manual')
+            ->where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->when($unitId, fn ($query) => $query->where('unit_id', $unitId))
+            ->groupBy('subkategori_id', 'unit_id')
+            ->selectRaw('subkategori_id, unit_id, count(*) as jumlah')
             ->get()
             ->groupBy(['subkategori_id', 'unit_id']);
     }
@@ -81,12 +93,13 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
             $collection->push($headerRow);
 
             // Subkategori data
+            $data = $kategori->id === JenisLaporan::KategoriKhusus->value ? $this->dataKhusus : $this->data;
             $kategoriTotal = array_fill(0, $this->units->count(), 0);
             foreach ($kategori->subkategori as $sub) {
                 $row = collect([$sub->nama]);
                 $total = 0;
                 foreach ($this->units as $i => $unit) {
-                    $jumlah = $this->data->get($sub->id, collect())->get($unit->id, collect())->first()->jumlah ?? 0;
+                    $jumlah = $data->get($sub->id, collect())->get($unit->id, collect())->first()->jumlah ?? 0;
                     $row->push($jumlah);
                     $kategoriTotal[$i] += $jumlah;
                     $total += $jumlah;

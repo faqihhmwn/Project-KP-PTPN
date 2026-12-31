@@ -123,10 +123,11 @@ $(document).ready(function() {
     function setupDynamicFields(containerSelector) {
         const container = document.querySelector(containerSelector);
         if (!container) return;
+        // Kelas di modal Edit diakhiri ID datanya, misalnya jenis-disabilitas-group-12
         const subSelect = container.querySelector('.edit-subkategori, #subkategori_id_input');
-        const jenisGroup = container.querySelector('.jenis-disabilitas-group, #jenisDisabilitasGroup');
-        const ketGroup = container.querySelector('.keterangan-group, #keteranganGroup');
-        const jenisInput = container.querySelector('.jenis-disabilitas-input, #jenis_disabilitas_input');
+        const jenisGroup = container.querySelector('[class*="jenis-disabilitas-group-"], #jenisDisabilitasGroup');
+        const ketGroup = container.querySelector('[class*="keterangan-group-"], #keteranganGroup');
+        const jenisInput = container.querySelector('[class*="jenis-disabilitas-input-"], #jenis_disabilitas_input');
 
         function toggleFields() {
             if (!subSelect) return;

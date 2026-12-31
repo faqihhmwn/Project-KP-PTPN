@@ -109,6 +109,30 @@ it('mengekspor satu bulan', function (string $peran, string $url) {
         ->and($baris[1][1])->toBe('HAPUS TERPAKAI')->and(array_slice($baris[1], -4))->toEqual([4, 0, 5, 4]);
 })->with(['unit' => ['unit', '/obat/export'], 'admin' => ['admin', '/admin/obat/obat/export']]);
 
+it('menulis stok nol sebagai 0 dan mengosongkan hari tanpa transaksi di export', function () {
+    ($this->pakai)($this->kosong, '2025-04-05', 8); // ZINC habis
+    $this->stok->buatObat(['nama_obat' => 'STOK NOL', 'satuan' => 'tablet', 'harga_satuan' => 500, 'stok_awal' => 0], $this->unit->id);
+    ($this->pakai)(Obat::where('nama_obat', 'STOK NOL')->sole(), '2025-04-01', 0);
+    ($this->masuk)('unit');
+    $lembar = fn (string $url) => IOFactory::load($this->get($url)->assertOk()->baseResponse->getFile()->getPathname())->getActiveSheet();
+
+    $rekap = $lembar('/obat/export?start_date=2025-04-01&end_date=2025-04-30')->rangeToArray('A3:BU5');
+    // Isi sel dibandingkan sebagai teks yang tampil, supaya 0 tidak tertukar dengan kosong. Kolom harian mulai indeks 9: keluar lalu masuk untuk setiap tanggal
+    $harian = fn (array $baris) => array_filter(array_slice($baris, 9, 60), fn ($nilai) => $nilai !== null);
+    expect(array_column($rekap, 1))->toBe(['AMOXICILLIN', 'ZINC', 'STOK NOL'])
+        ->and($harian($rekap[0]))->toBe([2 => '5', 19 => '50', 22 => '7'])
+        ->and($harian($rekap[1]))->toBe([8 => '8'])
+        ->and($harian($rekap[2]))->toBe([])
+        ->and($rekap[1][8])->toBe('8')
+        ->and(array_slice($rekap[1], -4))->toBe(['8', '0', '0', '8000'])
+        ->and($rekap[2][8])->toBe('0')
+        ->and(array_slice($rekap[2], -4))->toBe(['0', '0', '0', '0']);
+
+    // Kolom D-G: stok awal, jumlah masuk, jumlah keluar, sisa stok
+    $analisis = $lembar('/obat/obat/analisis-obat/export?obat=zinc&start_date=2025-04-01&end_date=2025-04-30')->rangeToArray('D2:G3');
+    expect(array_map(fn ($baris) => [$baris[0], $baris[2], $baris[3]], $analisis))->toBe([['8', '0', '8'], ['8', '8', '0']]);
+});
+
 it('menolak rentang export yang tidak valid', function (string $peran, string $url) {
     ($this->masuk)($peran);
     $minta = fn (string $mulai, string $selesai) => $this->get("$url?unit_id={$this->unit->id}&start_date=$mulai&end_date=$selesai");
