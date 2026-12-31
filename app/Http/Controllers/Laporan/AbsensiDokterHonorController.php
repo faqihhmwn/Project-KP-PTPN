@@ -136,6 +136,7 @@ class AbsensiDokterHonorController extends Controller
     public function update(Request $request, $id)
     {
         $laporan = LaporanBulanan::findOrFail($id);
+        $this->pastikanMilikUnit($laporan);
 
         $isApproved = LaporanApproval::where('unit_id', $laporan->unit_id)
             ->where('kategori_id', $laporan->kategori_id)
@@ -220,7 +221,7 @@ class AbsensiDokterHonorController extends Controller
         $subkategoriId = $request->input('subkategori_id');
 
         if (Auth::guard('web')->check()) {
-            $unitId = Auth::guard('web')->user()->unit_id;
+            $unitId = $this->unitIdPengguna();
         }
 
         $fileName = 'laporan_absensi_dokter_honor_' . date('Y-m-d_H-i-s') . '.xlsx';

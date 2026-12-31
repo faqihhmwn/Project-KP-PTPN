@@ -56,9 +56,6 @@ Route::get('/dashboard/export-rekap', [App\Http\Controllers\DashboardController:
     ->middleware('auth:web,admin')
     ->name('dashboard.export-rekap');
 
-// Route untuk export obat
-Route::get('/obat/export', [RekapitulasiExportController::class, 'export'])->name('obat.export');
-
 Route::get('/', function () {
     return redirect('/dashboard');
 });
@@ -259,36 +256,33 @@ Route::prefix('laporan/kategori-khusus')->middleware('auth:web,admin')->name('la
 
 // Obat Routes
 Route::prefix('obat')->name('obat.')->group(function () {
-    Route::get('/', [ObatController::class, 'index'])->name('index');
-    Route::get('/dashboard', [ObatController::class, 'dashboard'])->name('dashboard');
-    Route::get('/create', [ObatController::class, 'create'])->name('create');
-    Route::post('/', [ObatController::class, 'store'])->name('store');
-    Route::get('/{obat}', [ObatController::class, 'show'])->name('show');
-    Route::get('/{obat}/edit', [ObatController::class, 'edit'])->name('edit');
-    Route::put('/{obat}', [ObatController::class, 'update'])->name('update');
-    Route::delete('/{obat}', [ObatController::class, 'destroy'])->name('destroy');
+    // Halaman kerja unit: memakai unit_id dari akun guard web
+    Route::middleware('auth:web')->group(function () {
+        Route::get('/dashboard', [ObatController::class, 'dashboard'])->name('dashboard');
+        Route::get('/create', [ObatController::class, 'create'])->name('create');
+        Route::post('/', [ObatController::class, 'store'])->name('store');
 
-    // Rekapitulasi
-    Route::post('/rekapitulasi-obat/input-harian', [RekapitulasiObatController::class, 'storeOrUpdate'])->name('rekapitulasi-obat.input-harian');
-    Route::get('/rekapitulasi/bulanan', [ObatController::class, 'rekapitulasi'])->name('rekapitulasi');
-    Route::get('/export', [RekapitulasiExportController::class, 'export'])->name('export');
-    Route::get('/{obat}/rekapitulasi', [ObatController::class, 'showRekapitulasi'])->name('rekapitulasi.detail');
+        // Rekapitulasi
+        Route::post('/rekapitulasi-obat/input-harian', [RekapitulasiObatController::class, 'storeOrUpdate'])->name('rekapitulasi-obat.input-harian');
+        Route::get('/rekapitulasi/bulanan', [ObatController::class, 'rekapitulasi'])->name('rekapitulasi');
+        Route::get('/export', [RekapitulasiExportController::class, 'export'])->name('export');
 
-    // Transaksi
-    Route::post('/{obat}/transaksi', [ObatController::class, 'addTransaksi'])->name('transaksi.store');
-    Route::post('/{obat}/transaksi-harian', [ObatController::class, 'updateTransaksiHarian'])->name('transaksi.harian');
-
-    // Import
-    Route::post('/import', [ObatController::class, 'import'])->name('import');
-
-    Route::middleware(['auth'])->group(function () {
+        // Penerimaan Obat
         Route::post('/obat/penerimaan/store', [PenerimaanObatController::class, 'store'])->name('penerimaan.store');
-    });
 
-    //Analisis Obat
-    Route::middleware(['auth'])->group(function () {
+        // Analisis Obat
         Route::get('/obat/analisis-obat', [AnalisisObatController::class, 'index'])->name('analisis.obat');
         Route::get('/obat/analisis-obat/export', [AnalisisObatController::class, 'export'])->name('analisis.obat.export');
+    });
+
+    // Per obat: unit hanya obat miliknya, admin boleh semua (lihat MembatasiAksesUnit)
+    Route::middleware('auth:web,admin')->group(function () {
+        Route::get('/', [ObatController::class, 'index'])->name('index');
+        Route::get('/{obat}', [ObatController::class, 'show'])->name('show')->whereNumber('obat');
+        Route::get('/{obat}/edit', [ObatController::class, 'edit'])->name('edit')->whereNumber('obat');
+        Route::put('/{obat}', [ObatController::class, 'update'])->name('update')->whereNumber('obat');
+        Route::delete('/{obat}', [ObatController::class, 'destroy'])->name('destroy')->whereNumber('obat');
+        Route::get('/{obat}/rekapitulasi', [ObatController::class, 'showRekapitulasi'])->name('rekapitulasi.detail')->whereNumber('obat');
     });
 });
 

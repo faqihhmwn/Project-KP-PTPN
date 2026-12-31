@@ -49,6 +49,12 @@ class RekapitulasiObatController extends Controller
         // Handle Bulk Save
         if ($request->has('bulk')) {
             $bulk = $request->input('bulk');
+
+            // Satu obat milik unit lain membatalkan seluruh kiriman
+            if (!$this->semuaObatMilikUnit(collect($bulk)->pluck('obat_id')->all())) {
+                return $this->tolakObatUnitLain();
+            }
+
             $saved = 0;
             $errors = [];
 
@@ -134,6 +140,10 @@ class RekapitulasiObatController extends Controller
                 'tahun' => 'required|integer|min:2000|max:' . (date('Y') + 1),
             ]);
 
+            if (!$this->semuaObatMilikUnit([$validated['obat_id']])) {
+                return $this->tolakObatUnitLain();
+            }
+
             // Hitung penerimaan di tanggal ini
             $penerimaan = \App\Models\PenerimaanObat::where('obat_id', $validated['obat_id'])
                 ->where('unit_id', Auth::user()->unit_id)
@@ -178,5 +188,26 @@ class RekapitulasiObatController extends Controller
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan server: ' . $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Cek bahwa semua ID obat ada dan dimiliki unit pengguna yang login.
+     */
+    private function semuaObatMilikUnit(array $obatIds): bool
+    {
+        // ID kosong dibiarkan lolos di sini; validasi per item yang menolaknya
+        $ids = collect($obatIds)->filter()->map(fn ($id) => (int) $id)->unique();
+
+        return Obat::where('unit_id', $this->unitIdPengguna())
+            ->whereIn('id', $ids)
+            ->count() === $ids->count();
+    }
+
+    private function tolakObatUnitLain()
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'Obat tidak ditemukan atau bukan milik unit Anda.',
+        ], 403);
     }
 }

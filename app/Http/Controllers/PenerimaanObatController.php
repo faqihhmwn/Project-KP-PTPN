@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Obat;
 use App\Models\PenerimaanObat;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -38,6 +39,14 @@ class PenerimaanObatController extends Controller
                 'message' => '❌ Validasi gagal',
                 'errors' => $validated->errors()
             ], 422);
+        }
+
+        // Stok hanya boleh ditambahkan ke obat milik unit sendiri
+        if ((int) Obat::whereKey($request->obat_id)->value('unit_id') !== $this->unitIdPengguna()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Obat ini bukan milik unit Anda.'
+            ], 403);
         }
 
         $tanggalMasuk = \Carbon\Carbon::parse($request->tanggal_masuk);

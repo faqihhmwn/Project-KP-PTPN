@@ -22,8 +22,8 @@ class ObatController extends Controller
 
         // 2. Lakukan pengecekan jika user tidak ditemukan (pengaman tambahan)
         if (!$user) {
-            // Arahkan ke halaman login jika tidak ada user yang terotentikasi
-            return redirect()->route('login');
+            // Admin punya halaman obat sendiri; selain itu arahkan ke login
+            return redirect()->route(Auth::guard('admin')->check() ? 'admin.obat.index' : 'login');
         }
 
         // 3. Ambil unit_id dari user yang sudah dipastikan ada
@@ -102,6 +102,8 @@ class ObatController extends Controller
 
     public function show(Obat $obat)
     {
+        $this->pastikanMilikUnit($obat);
+
         $obat->load('unit');
         // Load relasi rekapitulasiObat
         $obat->load('rekapitulasiObat');
@@ -161,12 +163,16 @@ class ObatController extends Controller
 
     public function edit(Obat $obat)
     {
+        $this->pastikanMilikUnit($obat);
+
         $obat->load('unit'); // Memuat relasi unit
         return view('obat.edit', compact('obat'));
     }
 
     public function update(Request $request, Obat $obat)
     {
+        $this->pastikanMilikUnit($obat);
+
         $messages = [
             'expired_date.after_or_equal' => 'Tanggal kadaluarsa harus sama dengan atau setelah hari ini.',
             'expired_date.date' => 'Format tanggal kadaluarsa tidak valid.'
@@ -191,6 +197,8 @@ class ObatController extends Controller
 
     public function destroy(Obat $obat)
     {
+        $this->pastikanMilikUnit($obat);
+
         try {
             // Hapus semua transaksi terkait terlebih dahulu
             $obat->transaksiObats()->delete();
@@ -280,13 +288,13 @@ class ObatController extends Controller
         $request->validate([
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'include_daily' => 'nullable|boolean'
         ]);
+
+        $unitId = $this->unitIdPengguna();
 
         try {
             $startDate = Carbon::parse($request->start_date);
             $endDate = Carbon::parse($request->end_date);
-            $includeDailyData = $request->boolean('include_daily', false);
 
             // Validasi maksimal 3 bulan
             if ($startDate->diffInMonths($endDate) > 3) {
@@ -296,7 +304,7 @@ class ObatController extends Controller
             $filename = "laporan-obat-{$startDate->format('Y-m-d')}-to-{$endDate->format('Y-m-d')}.xlsx";
 
             return Excel::download(
-                new ObatExport($startDate, $endDate, $includeDailyData),
+                new ObatExport($startDate, $endDate, $unitId),
                 $filename
             );
         } catch (\Exception $e) {
@@ -307,6 +315,8 @@ class ObatController extends Controller
 
     public function showRekapitulasi(Request $request, Obat $obat)
 {
+    $this->pastikanMilikUnit($obat);
+
     // Pastikan relasi unit dimuat
     $obat->load('unit');
 

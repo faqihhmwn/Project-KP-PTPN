@@ -142,7 +142,7 @@ class DashboardController extends Controller
         $bulan = $request->input('bulan');
         $tahun = $request->input('tahun');
         $isAdmin = Auth::guard('admin')->check();
-        $unitId = $isAdmin ? null : Auth::guard('web')->user()->unit_id;
+        $unitId = $isAdmin ? null : $this->unitIdPengguna();
 
         $namaBulan = \Carbon\Carbon::createFromDate($tahun, $bulan, 1)->format('F');
         $fileName = 'REKAP_LAPORAN_KESEHATAN_' . strtoupper($namaBulan) . '_' . $tahun . '.xlsx';

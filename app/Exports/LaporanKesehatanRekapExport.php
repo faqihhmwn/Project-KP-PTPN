@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Models\Unit;
 use App\Models\Kategori;
 use App\Models\LaporanBulanan;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -121,11 +122,7 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
         $collection->push($headerDisabilitas);
 
         // Ambil data dari tabel input_manual
-        $disabilitasData = \DB::table('input_manual')
-            ->where('subkategori_id', 82) // PEKERJA DISABILITAS
-            ->where('bulan', $this->bulan)
-            ->where('tahun', $this->tahun)
-            ->get();
+        $disabilitasData = $this->ambilInputManual(82);
 
         $index = 1;
         foreach ($disabilitasData as $row) {
@@ -175,11 +172,7 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
         $collection->push($headerCutiHamil);
 
         // Ambil data CUTI HAMIL dari input_manual dengan subkategori_id = 83
-        $cutiHamilData = \DB::table('input_manual')
-            ->where('bulan', $this->bulan)
-            ->where('tahun', $this->tahun)
-            ->where('subkategori_id', 83)
-            ->get();
+        $cutiHamilData = $this->ambilInputManual(83);
 
         $index = 1;
         foreach ($cutiHamilData as $row) {
@@ -230,11 +223,7 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
         $collection->push($headerCutiMelahirkan);
 
         // Ambil data CUTI MELAHIRKAN dari input_manual dengan subkategori_id = 84
-        $cutiMelahirkanData = \DB::table('input_manual')
-            ->where('bulan', $this->bulan)
-            ->where('tahun', $this->tahun)
-            ->where('subkategori_id', 84)
-            ->get();
+        $cutiMelahirkanData = $this->ambilInputManual(84);
 
         $filledRows = 0;
         foreach ($cutiMelahirkanData as $index => $row) {
@@ -285,11 +274,7 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
         $collection->push($headerIstriMelahirkan);
 
         // Ambil data dari tabel input_manual dengan subkategori_id = 85
-        $istriMelahirkanData = \DB::table('input_manual')
-            ->where('bulan', $this->bulan)
-            ->where('tahun', $this->tahun)
-            ->where('subkategori_id', 85)
-            ->get();
+        $istriMelahirkanData = $this->ambilInputManual(85);
 
         // Tambahkan data yang ditemukan
         $filledRows = 0;
@@ -329,6 +314,22 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
         $collection->push($totalRow);
 
         return $collection;
+    }
+
+    /**
+     * Ambil data per nama (disabilitas dan cuti) untuk satu subkategori.
+     *
+     * Data ini memuat nama pekerja dan kondisi kesehatannya, jadi wajib
+     * dibatasi ke unit yang diminta. Hanya admin yang mengekspor semua unit.
+     */
+    private function ambilInputManual(int $subkategoriId)
+    {
+        return DB::table('input_manual')
+            ->where('subkategori_id', $subkategoriId)
+            ->where('bulan', $this->bulan)
+            ->where('tahun', $this->tahun)
+            ->when($this->unitId, fn ($query) => $query->where('unit_id', $this->unitId))
+            ->get();
     }
 
     public function styles(Worksheet $sheet)

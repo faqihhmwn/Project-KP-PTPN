@@ -48,6 +48,6 @@ class AnalisisObatController extends Controller
 
     public function export(Request $request)
     {
-        return Excel::download(new AnalisisObatExport($request), 'analisis-obat.xlsx');
+        return Excel::download(new AnalisisObatExport($request, $this->unitIdPengguna()), 'analisis-obat.xlsx');
     }
 }

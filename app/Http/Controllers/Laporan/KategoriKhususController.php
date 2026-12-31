@@ -131,6 +131,7 @@ class KategoriKhususController extends Controller
     public function update(Request $request, $id)
     {
         $item = InputManual::findOrFail($id);
+        $this->pastikanMilikUnit($item);
         $is_admin = Auth::guard('admin')->check();
 
         // Validasi 1: Periode ASAL data tidak boleh sudah diapprove (untuk user)
@@ -270,7 +271,7 @@ class KategoriKhususController extends Controller
         $subkategoriId = $request->input('subkategori_id');
 
         if (Auth::guard('web')->check()) {
-            $unitId = Auth::guard('web')->user()->unit_id;
+            $unitId = $this->unitIdPengguna();
         }
 
         $fileName = 'laporan_kategori_khusus_' . date('Y-m-d_H-i-s') . '.xlsx';

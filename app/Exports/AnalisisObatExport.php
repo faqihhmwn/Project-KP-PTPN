@@ -16,10 +16,15 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 class AnalisisObatExport implements FromQuery, WithHeadings, WithMapping, WithStyles, ShouldAutoSize, WithTitle
 {
     protected $request;
+    protected $unitId;
 
-    public function __construct(Request $request)
+    /**
+     * @param  int|null  $unitId  Batasi ke satu unit; null berarti semua unit (khusus admin).
+     */
+    public function __construct(Request $request, ?int $unitId = null)
     {
         $this->request = $request;
+        $this->unitId = $unitId;
     }
 
     public function title(): string
@@ -30,6 +35,10 @@ class AnalisisObatExport implements FromQuery, WithHeadings, WithMapping, WithSt
     public function query()
     {
         $query = RekapitulasiObat::query(); // Hapus ->with()
+
+        if ($this->unitId !== null) {
+            $query->where('unit_id', $this->unitId);
+        }
 
         if ($this->request->filled('obat')) {
             $query->whereHas('obat', function ($q) {

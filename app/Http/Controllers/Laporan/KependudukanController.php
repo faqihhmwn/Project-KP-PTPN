@@ -139,6 +139,7 @@ class KependudukanController extends Controller
     public function update(Request $request, $id)
     {
         $laporan = LaporanBulanan::findOrFail($id);
+        $this->pastikanMilikUnit($laporan);
 
         $isApproved = LaporanApproval::where('unit_id', $laporan->unit_id)
             ->where('kategori_id', $laporan->kategori_id)
@@ -170,6 +171,10 @@ class KependudukanController extends Controller
 
     public function approve(Request $request)
     {
+        if (!Auth::guard('admin')->check()) {
+            return back()->with('error', 'Hanya admin yang dapat menyetujui laporan.');
+        }
+
         $request->validate([
             'unit_id' => 'required|exists:units,id',
             'bulan' => 'required|numeric|between:1,12',
@@ -239,7 +244,7 @@ class KependudukanController extends Controller
         $subkategoriId = $request->input('subkategori_id');
 
         if (Auth::guard('web')->check()) {
-            $unitId = Auth::guard('web')->user()->unit_id;
+            $unitId = $this->unitIdPengguna();
         }
 
         $fileName = 'laporan_kependudukan_' . date('Y-m-d_H-i-s') . '.xlsx';
