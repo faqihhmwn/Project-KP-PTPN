@@ -12,14 +12,6 @@ use App\Models\User;
 use Database\Seeders\KategoriSeeder;
 use Database\Seeders\SubKategoriSeeder;
 
-/** slug laporan => [kategori_id, salah satu subkategori_id] */
-const LAPORAN = [
-    'kependudukan' => [1, 1], 'penyakit' => [2, 9], 'opname' => [3, 25], 'penyakit-kronis' => [4, 29],
-    'konsultasi-klinik' => [5, 39], 'cuti-sakit' => [6, 41], 'peserta-kb' => [7, 43], 'metode-kb' => [8, 50],
-    'kehamilan' => [9, 56], 'imunisasi' => [10, 59], 'kematian' => [11, 68], 'klaim-asuransi' => [12, 72],
-    'kecelakaan-kerja' => [13, 74], 'sakit-berkepanjangan' => [14, 78], 'absensi-dokter-honorer' => [15, 80],
-];
-
 beforeEach(function () {
     $this->seed([KategoriSeeder::class, SubKategoriSeeder::class]);
 

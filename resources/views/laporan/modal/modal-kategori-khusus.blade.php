@@ -17,7 +17,7 @@
                         <label class="form-label">Bulan</label>
                         <select name="bulan" class="form-select" required>
                             @foreach(range(1,12) as $b)
-                                <option value="{{$b}}" {{$item->bulan == $b ? 'selected' : ''}}>{{date('F',mktime(0,0,0,$b,1))}}</option>
+                                <option value="{{$b}}" {{$item->bulan == $b ? 'selected' : ''}}>{{ App\Support\NamaBulan::dari($b) }}</option>
                             @endforeach
                         </select>
                     </div>

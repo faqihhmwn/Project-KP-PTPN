@@ -2,7 +2,9 @@
 
 namespace App\Exports;
 
+use App\Enums\JenisLaporan;
 use App\Models\InputManual;
+use App\Support\NamaBulan;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -12,6 +14,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class LaporanKategoriKhususExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles
 {
+    private int $nomor = 0;
     protected $unitId;
     protected $bulan;
     protected $tahun;
@@ -30,7 +33,7 @@ class LaporanKategoriKhususExport implements FromQuery, WithHeadings, WithMappin
         $query = InputManual::query()
             ->with(['unit', 'subkategori'])
             ->whereHas('subkategori', function ($q) {
-                $q->where('kategori_id', 21); // Kategori Khusus
+                $q->where('kategori_id', JenisLaporan::KategoriKhusus);
             });
 
         if ($this->unitId) {
@@ -66,18 +69,15 @@ class LaporanKategoriKhususExport implements FromQuery, WithHeadings, WithMappin
 
     public function map($item): array
     {
-        static $index = 0;
-        $index++;
-
         return [
-            $index,
+            ++$this->nomor,
             $item->unit->nama ?? 'N/A',
             $item->subkategori->nama ?? 'N/A',
             $item->nama,
             $item->status,
             $item->jenis_disabilitas ?? '-',
             $item->keterangan ?? '-',
-            \Carbon\Carbon::createFromDate(null, (int)$item->bulan, 1)->format('F'),
+            NamaBulan::dari($item->bulan),
             $item->tahun,
         ];
     }

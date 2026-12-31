@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 
 class Obat extends Model
@@ -45,57 +46,62 @@ class Obat extends Model
         return $this->hasMany(\App\Models\RekapitulasiObat::class);
     }
 
-    // Method untuk mendapatkan stok awal berdasarkan bulan dan tahun
-    public function stokAwal($bulan = null, $tahun = null)
+    /**
+     * Stok pembuka bulan tersebut: sisa stok akhir bulan sebelumnya yang terbawa otomatis.
+     */
+    public function stokAwal(?int $bulan = null, ?int $tahun = null): int
     {
-        $bulan = $bulan ?? now()->month;
-        $tahun = $tahun ?? now()->year;
-
-        $bulanSebelumnya = $bulan == 1 ? 12 : $bulan - 1;
-        $tahunSebelumnya = $bulan == 1 ? $tahun - 1 : $tahun;
-
-        // Ambil tanggal akhir bulan sebelumnya
-        $tanggalAkhirBulanLalu = \Carbon\Carbon::createFromDate($tahunSebelumnya, $bulanSebelumnya, 1)->endOfMonth()->format('Y-m-d');
-
-        // Ambil semua penerimaan sampai akhir bulan lalu
-        $jumlahMasuk = \App\Models\PenerimaanObat::where('obat_id', $this->id)
-            ->where('unit_id', $this->unit_id)
-            ->whereDate('tanggal_masuk', '<=', $tanggalAkhirBulanLalu)
-            ->sum('jumlah_masuk');
-
-        // Ambil semua pengeluaran sampai akhir bulan lalu
-        $jumlahKeluar = \App\Models\RekapitulasiObat::where('obat_id', $this->id)
-            ->where('unit_id', $this->unit_id)
-            ->whereDate('tanggal', '<=', $tanggalAkhirBulanLalu)
-            ->sum('jumlah_keluar');
-
-        return $this->stok_awal + $jumlahMasuk - $jumlahKeluar;
+        return self::stokAwalUntuk(collect([$this]), $bulan ?? now()->month, $tahun ?? now()->year)[$this->id];
     }
 
-    // Method untuk mendapatkan sisa stok berdasarkan rekapitulasi terbaru
-    public function stokSisa($bulan = null, $tahun = null)
+    /**
+     * Stok penutup bulan tersebut, yang sama dengan stok pembuka bulan berikutnya.
+     */
+    public function stokSisa(?int $bulan = null, ?int $tahun = null): int
     {
-        $bulan = $bulan ?? now()->month;
-        $tahun = $tahun ?? now()->year;
+        return self::stokSisaUntuk(collect([$this]), $bulan ?? now()->month, $tahun ?? now()->year)[$this->id];
+    }
 
-        // Ambil stok awal
-        $stokAwal = $this->stokAwal($bulan, $tahun);
+    /**
+     * Stok awal banyak obat sekaligus, dengan dua query berapa pun jumlah obatnya.
+     *
+     * Rumusnya: stok saat obat didaftarkan + semua penerimaan - semua pemakaian sebelum bulan itu.
+     *
+     * @param  Collection<int, Obat>  $obats
+     * @return Collection<int, int> ID obat => stok
+     */
+    public static function stokAwalUntuk(Collection $obats, int $bulan, int $tahun): Collection
+    {
+        $awalBulan = sprintf('%04d-%02d-01', $tahun, $bulan);
+        $kunci = fn ($obatId, $unitId) => "$obatId|$unitId";
 
-        // Jumlah masuk (dari penerimaan)
-        $jumlahMasuk = \App\Models\PenerimaanObat::where('obat_id', $this->id)
-            ->where('unit_id', $this->unit_id)
-            ->whereMonth('tanggal_masuk', $bulan)
-            ->whereYear('tanggal_masuk', $tahun)
-            ->sum('jumlah_masuk');
+        // Hanya transaksi di unit pemilik obat yang dihitung
+        $jumlah = fn (string $model, string $kolomTanggal, string $kolomJumlah) => $model::whereIn('obat_id', $obats->pluck('id'))
+            ->where($kolomTanggal, '<', $awalBulan)
+            ->groupBy('obat_id', 'unit_id')
+            ->selectRaw("obat_id, unit_id, sum($kolomJumlah) as total")
+            ->get()
+            ->mapWithKeys(fn ($baris) => [$kunci($baris->obat_id, $baris->unit_id) => (int) $baris->total]);
 
-        // Jumlah keluar (dari rekapitulasi)
-        $jumlahKeluar = \App\Models\RekapitulasiObat::where('obat_id', $this->id)
-            ->where('unit_id', $this->unit_id)
-            ->where('bulan', $bulan)
-            ->where('tahun', $tahun)
-            ->sum('jumlah_keluar');
+        $masuk = $jumlah(PenerimaanObat::class, 'tanggal_masuk', 'jumlah_masuk');
+        $keluar = $jumlah(RekapitulasiObat::class, 'tanggal', 'jumlah_keluar');
 
-        return $stokAwal + $jumlahMasuk - $jumlahKeluar;
+        return $obats->toBase()->mapWithKeys(function (Obat $obat) use ($masuk, $keluar, $kunci) {
+            $k = $kunci($obat->id, $obat->unit_id);
+
+            return [$obat->id => (int) $obat->stok_awal + $masuk->get($k, 0) - $keluar->get($k, 0)];
+        });
+    }
+
+    /**
+     * @param  Collection<int, Obat>  $obats
+     * @return Collection<int, int> ID obat => stok
+     */
+    public static function stokSisaUntuk(Collection $obats, int $bulan, int $tahun): Collection
+    {
+        return $bulan === 12
+            ? self::stokAwalUntuk($obats, 1, $tahun + 1)
+            : self::stokAwalUntuk($obats, $bulan + 1, $tahun);
     }
 
     // Method untuk check apakah obat akan expired

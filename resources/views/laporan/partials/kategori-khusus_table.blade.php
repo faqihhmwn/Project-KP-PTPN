@@ -36,7 +36,7 @@
                     <td>{{ $item->status }}</td>
                     <td>{{ $item->jenis_disabilitas ?? '-' }}</td>
                     <td>{{ $item->keterangan ?? '-' }}</td>
-                    <td>{{ DateTime::createFromFormat('!m', $item->bulan)->format('F') }}</td>
+                    <td>{{ App\Support\NamaBulan::dari($item->bulan) }}</td>
                     <td>{{ $item->tahun }}</td>
                     <td>
                         @if($isApproved)

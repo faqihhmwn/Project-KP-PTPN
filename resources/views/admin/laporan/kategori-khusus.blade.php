@@ -1,11 +1,15 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
+
+@use('App\Support\NamaBulan')
+
+@section('title', 'Laporan Kategori Khusus')
 
 @section('content')
 <div class="container mt-4">
     <h3 class="mb-4">Laporan Kategori Khusus (Admin)</h3>
 
     {{-- Notifikasi --}}
-    @include('layout.parts.pesan')
+    @include('layouts.admin-lte.parts.pesan')
 
     {{-- Form Input Admin --}}
     <div class="card mb-4">
@@ -15,7 +19,7 @@
                 @csrf
                 <div class="row g-3 align-items-end">
                     <div class="col-md-4"><label class="form-label">Unit <span class="text-danger">*</span></label><select name="unit_id" class="form-select" required><option value="">-- Pilih Unit --</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->nama }}</option>@endforeach</select></div>
-                    <div class="col-md-4"><label for="bulan_input" class="form-label">Bulan <span class="text-danger">*</span></label><select name="bulan" class="form-select" required><option value="">-- Pilih Bulan --</option>@foreach(range(1,12) as $b)<option value="{{$b}}">{{date('F',mktime(0,0,0,$b,1))}}</option>@endforeach</select></div>
+                    <div class="col-md-4"><label for="bulan_input" class="form-label">Bulan <span class="text-danger">*</span></label><select name="bulan" class="form-select" required><option value="">-- Pilih Bulan --</option>@foreach (NamaBulan::SEMUA as $b => $nama)<option value="{{$b}}">{{ $nama }}</option>@endforeach</select></div>
                     <div class="col-md-4"><label for="tahun_input" class="form-label">Tahun <span class="text-danger">*</span></label><select name="tahun" class="form-select" required><option value="">-- Pilih Tahun --</option>@for($t=date('Y');$t>=2020;$t--)<option value="{{$t}}">{{$t}}</option>@endfor</select></div>
                     <div class="col-md-4"><label for="subkategori_id_input" class="form-label">Subkategori <span class="text-danger">*</span></label><select name="subkategori_id" id="subkategori_id_input" class="form-select" required><option value="">-- Pilih Subkategori --</option>@foreach ($subkategoris as $sub)<option value="{{ $sub->id }}">{{ $sub->nama }}</option>@endforeach</select></div>
                     <div class="col-md-4"><label for="nama" class="form-label">Nama Pekerja <span class="text-danger">*</span></label><input type="text" name="nama" class="form-control" placeholder="Masukkan nama..." required></div>
@@ -37,7 +41,7 @@
             <p class="fw-bold">Filter Data Laporan</p>
             <form id="filter-form" method="GET" action="{{ route('laporan.kategori-khusus.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-3"><label>Filter Unit</label><select name="unit_id" class="form-select"><option value="">Semua Unit</option>@foreach ($units as $unit)<option value="{{ $unit->id }}" {{ $unitId == $unit->id ? 'selected' : '' }}>{{ $unit->nama }}</option>@endforeach</select></div>
-                <div class="col-md-3"><label>Filter Bulan</label><select name="bulan" class="form-select"><option value="">Semua Bulan</option>@foreach (range(1, 12) as $b)<option value="{{ $b }}" {{ $bulan == $b ? 'selected' : '' }}>{{ \Carbon\Carbon::create()->month($b)->translatedFormat('F') }}</option>@endforeach</select></div>
+                <div class="col-md-3"><label>Filter Bulan</label><select name="bulan" class="form-select"><option value="">Semua Bulan</option>@foreach (NamaBulan::SEMUA as $b => $nama)<option value="{{ $b }}" {{ $bulan == $b ? 'selected' : '' }}>{{ $nama }}</option>@endforeach</select></div>
                 <div class="col-md-3"><label>Filter Tahun</label><select name="tahun" class="form-select"><option value="">Semua Tahun</option>@for ($y = date('Y'); $y >= 2020; $y--)<option value="{{ $y }}" {{ $tahun == $y ? 'selected' : '' }}>{{ $y }}</option>@endfor</select></div>
                 <div class="col-md-3"><label>Filter Subkategori</label><select name="subkategori_id" id="filter_subkategori_id" class="form-select"><option value="">Semua Subkategori</option>@foreach ($subkategoris as $sub)<option value="{{ $sub->id }}" {{ $subkategoriId == $sub->id ? 'selected' : '' }}>{{ $sub->nama }}</option>@endforeach</select></div>
                 <div class="col-md-3" id="filterJenisDisabilitasGroup" style="display: none;"><label>Filter Jenis Disabilitas</label><select name="jenis_disabilitas" class="form-select"><option value="">Semua Jenis</option><option value="Fisik" {{ $jenisDisabilitas == 'Fisik' ? 'selected' : '' }}>Fisik</option><option value="Intelektual" {{ $jenisDisabilitas == 'Intelektual' ? 'selected' : '' }}>Intelektual</option><option value="Sensorik" {{ $jenisDisabilitas == 'Sensorik' ? 'selected' : '' }}>Sensorik</option><option value="Mental" {{ $jenisDisabilitas == 'Mental' ? 'selected' : '' }}>Mental</option></select></div>
@@ -53,9 +57,9 @@
         @include('admin.laporan.partials.kategori-khusus_admin_content')
     </div>
 </div>
+@endsection
 
-{{-- Skrip AJAX dan Dinamis --}}
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+@push('scripts')
 <script>
 $(document).ready(function() {
     // AJAX
@@ -128,4 +132,4 @@ $(document).ready(function() {
     });
 });
 </script>
-@endsection
+@endpush

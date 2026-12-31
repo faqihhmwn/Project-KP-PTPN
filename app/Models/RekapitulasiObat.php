@@ -2,7 +2,8 @@
 
 namespace App\Models;
 
-use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class RekapitulasiObat extends Model
@@ -59,5 +60,32 @@ class RekapitulasiObat extends Model
     public function unit()
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    /**
+     * Data halaman dan export analisis obat.
+     *
+     * @param  array{obat?: ?string, jenis?: ?string, start_date?: ?string, end_date?: ?string}  $saring
+     * @param  int|null  $unitId  NULL berarti semua unit (khusus admin)
+     */
+    public function scopeAnalisis(Builder $query, array $saring, ?int $unitId): void
+    {
+        $query->with(['obat', 'unit'])->orderBy('tanggal');
+
+        if ($unitId !== null) {
+            $query->where('unit_id', $unitId);
+        }
+
+        foreach (['obat' => 'nama_obat', 'jenis' => 'jenis_obat'] as $isian => $kolom) {
+            if (filled($saring[$isian] ?? null)) {
+                $query->whereHas('obat', fn ($obat) => $obat->where($kolom, 'like', "%{$saring[$isian]}%"));
+            }
+        }
+
+        if (filled($saring['start_date'] ?? null) && filled($saring['end_date'] ?? null)) {
+            // Batas atas memakai hari berikutnya agar tanggal akhir ikut terhitung penuh
+            $query->where('tanggal', '>=', Carbon::parse($saring['start_date'])->toDateString())
+                ->where('tanggal', '<', Carbon::parse($saring['end_date'])->addDay()->toDateString());
+        }
     }
 }

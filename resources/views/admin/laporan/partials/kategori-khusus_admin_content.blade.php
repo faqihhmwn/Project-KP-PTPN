@@ -15,7 +15,7 @@
         </form>
         @else
         <div class="alert alert-info d-flex justify-content-between align-items-center mb-0">
-            <span>Periode ini telah disetujui pada {{ $approvals[$unitId . '-' . $bulan . '-' . $tahun]->approved_at->format('d M Y H:i') }}.</span>
+            <span>Periode ini telah disetujui pada {{ $approvals[$unitId . '-' . $bulan . '-' . $tahun]->approved_at->translatedFormat('d M Y H:i') }}.</span>
             <form action="{{ route('laporan.kategori-khusus.unapprove') }}" method="POST" onsubmit="return confirm('Yakin ingin MEMBATALKAN persetujuan untuk periode ini?')">
                 @csrf
                 <input type="hidden" name="unit_id" value="{{ $unitId }}">
@@ -67,7 +67,7 @@
                     <td>{{ $item->status }}</td>
                     <td>{{ $item->jenis_disabilitas ?? '-' }}</td>
                     <td>{{ $item->keterangan ?? '-' }}</td>
-                    <td>{{ DateTime::createFromFormat('!m', $item->bulan)->format('F') }}</td>
+                    <td>{{ App\Support\NamaBulan::dari($item->bulan) }}</td>
                     <td>{{ $item->tahun }}</td>
                     <td>
                         @if($isRowApproved)

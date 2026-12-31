@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 @section('title', 'Detail Obat')
 @section('content')
 <div class="container-fluid">
@@ -8,9 +8,6 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h3>Detail Obat: {{ $obat->nama_obat }}</h3>
                     <div class="btn-group">
-                        <!-- <a href="{{ route('obat.index') }}" class="btn btn-secondary">
-                            <i class="fas fa-arrow-left"></i> Kembali
-                        </a> -->
                          <a href="{{ $urlKembali }}" class="btn btn-secondary">
                             <i class="fas fa-arrow-left"></i> Kembali Ke {{ request()->has('return_url') ? 'Rekapitulasi' : 'Daftar Obat' }}
                         </a>
@@ -18,7 +15,7 @@
                 </div>
 
                 <div class="card-body">
-                    @include('layout.parts.pesan')
+                    @include('layouts.admin-lte.parts.pesan')
 
                     <!-- Informasi Obat -->
                     <div class="row mb-4">
@@ -94,17 +91,17 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center mb-3">
                                         <div>
-                                            <h4 class="text-warning mb-0">{{ number_format($totalPenggunaanBulanIni) }} {{ $obat->satuan }}</h4>
+                                            <h4 class="text-warning mb-0">{{ number_format($bulanIni['jumlah']) }} {{ $obat->satuan }}</h4>
                                             <small class="text-muted">Jumlah Penggunaan</small>
                                         </div>
                                         <div class="text-end">
-                                            <h5 class="mb-0">Rp {{ number_format($totalBiayaBulanIni, 0, ',', '.') }}</h5>
+                                            <h5 class="mb-0">Rp {{ number_format($bulanIni['biaya'], 0, ',', '.') }}</h5>
                                             <small class="text-muted">Total Biaya</small>
                                         </div>
                                     </div>
-                                    @if($lastUpdateBulanIni)
+                                    @if($bulanIni['inputTerakhir'])
                                         <small class="text-muted">
-                                            <i class="fas fa-clock"></i> Input terakhir: {{ $lastUpdateBulanIni->created_at->format('d M Y H:i') }}
+                                            <i class="fas fa-clock"></i> Input terakhir: {{ $bulanIni['inputTerakhir']->translatedFormat('d M Y H:i') }}
                                         </small>
                                     @endif
                                 </div>
@@ -119,17 +116,17 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center mb-3">
                                         <div>
-                                            <h4 class="text-secondary mb-0">{{ number_format($totalPenggunaanBulanLalu) }} {{ $obat->satuan }}</h4>
+                                            <h4 class="text-secondary mb-0">{{ number_format($bulanLalu['jumlah']) }} {{ $obat->satuan }}</h4>
                                             <small class="text-muted">Jumlah Penggunaan</small>
                                         </div>
                                         <div class="text-end">
-                                            <h5 class="mb-0">Rp {{ number_format($totalBiayaBulanLalu, 0, ',', '.') }}</h5>
+                                            <h5 class="mb-0">Rp {{ number_format($bulanLalu['biaya'], 0, ',', '.') }}</h5>
                                             <small class="text-muted">Total Biaya</small>
                                         </div>
                                     </div>
-                                    @if($lastUpdateBulanLalu)
+                                    @if($bulanLalu['inputTerakhir'])
                                         <small class="text-muted">
-                                            <i class="fas fa-clock"></i> Input terakhir: {{ $lastUpdateBulanLalu->created_at->format('d M Y H:i') }}
+                                            <i class="fas fa-clock"></i> Input terakhir: {{ $bulanLalu['inputTerakhir']->translatedFormat('d M Y H:i') }}
                                         </small>
                                     @endif
                                 </div>

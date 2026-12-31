@@ -39,7 +39,7 @@ class SimpanLaporanBulananRequest extends FormRequest
             }
 
             $dikirim = array_keys($this->input('jumlah'));
-            $seharusnya = SubKategori::where('kategori_id', $this->kategoriId())->pluck('id')->all();
+            $seharusnya = SubKategori::where('kategori_id', $this->route()->getControllerClass()::JENIS)->pluck('id')->all();
 
             if (array_diff($dikirim, $seharusnya)) {
                 $validator->errors()->add('jumlah', 'Ada subkategori yang bukan bagian dari laporan ini.');
@@ -57,10 +57,5 @@ class SimpanLaporanBulananRequest extends FormRequest
     public function unitId(): int
     {
         return $this->adalahAdmin() ? (int) $this->validated('unit_id') : $this->unitIdPengguna();
-    }
-
-    private function kategoriId(): int
-    {
-        return $this->route()->getControllerClass()::KATEGORI_ID;
     }
 }

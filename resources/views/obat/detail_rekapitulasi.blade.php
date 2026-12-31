@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 @section('title', 'Detail Rekapitulasi Obat')
 
 @section('content')
@@ -50,7 +50,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="text-primary mb-0">{{ $obat->nama_obat }}</h2>
-            <p class="text-muted mb-0">Rekapitulasi Penggunaan Obat - {{ \Carbon\Carbon::createFromDate(null, (int)$bulan, 1)->format('F') }} {{ $tahun }}</p>
+            <p class="text-muted mb-0">Rekapitulasi Penggunaan Obat - {{ App\Support\NamaBulan::periode($bulan, $tahun) }}</p>
         </div>
         <a href="{{ url()->previous() }}" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> Kembali
@@ -131,7 +131,7 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="card-title text-primary m-0">
                     <i class="fas fa-table me-2"></i>
-                    Rekapitulasi Harian {{ \Carbon\Carbon::createFromDate(null, (int)$bulan, 1)->format('F') }} {{ $tahun }}
+                    Rekapitulasi Harian {{ App\Support\NamaBulan::periode($bulan, $tahun) }}
                 </h5>
             </div>
 
@@ -161,7 +161,7 @@
                             @php
                                 $rekap = $rekapData[$day] ?? null;
                                 $jumlahKeluar = $rekap ? $rekap->jumlah_keluar : 0;
-                                $biaya = $jumlahKeluar * $obat->harga_satuan;
+                                $biaya = $jumlahKeluar * $obat->hargaPada($rekap);
                                 $totalKeluar += $jumlahKeluar;
                                 $totalBiaya += $biaya;
                             @endphp

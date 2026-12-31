@@ -33,7 +33,7 @@ it('mengunci laporan yang disetujui, juga untuk admin, sampai persetujuan dibata
     $ubah(50)->assertSessionHas('error');
 
     $this->app['auth']->forgetGuards();
-    $this->actingAs($this->pengguna);
+    $this->actingAs($this->pengguna, 'web');
     $ubah(50)->assertSessionHas('error');
     $this->putJson("/laporan/penyakit/update/{$laporan->id}", ['jumlah' => 50])->assertStatus(423);
     expect($laporan->fresh()->jumlah)->toEqual(4);

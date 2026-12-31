@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 
 @section('title', 'Analisis Penggunaan Obat')
 
@@ -6,7 +6,7 @@
     <div class="container">
         <h4 class="my-3">📊 Analisis Penggunaan Obat</h4>
 
-        <form method="GET" action="{{ route('obat.analisis.obat') }}" class="row g-3 mb-4">
+        <form method="GET" action="{{ route($rute.'analisis.obat') }}" class="row g-3 mb-4">
             <div class="col-md-3">
                 <label for="start_date" class="form-label">Dari Tanggal</label>
                 <input type="date" name="start_date" id="start_date" value="{{ request('start_date') }}"
@@ -29,11 +29,11 @@
 
             <div class="col-md-12 d-flex justify-content-between">
                 <button type="submit" class="btn btn-primary">Filter</button>
-                {{-- <a href="{{ route('obat.analisis.obat.export', request()->all()) }}" class="btn btn-success">Export</a> --}}
+                {{-- <a href="{{ route($rute.'analisis.obat.export', request()->all()) }}" class="btn btn-success">Export</a> --}}
             </div>
         </form>
 
-        <form action="{{ route('obat.analisis.obat.export') }}" method="GET" class="d-inline">
+        <form action="{{ route($rute.'analisis.obat.export') }}" method="GET" class="d-inline">
             <input type="hidden" name="obat" value="{{ request('obat') }}">
             <input type="hidden" name="jenis" value="{{ request('jenis') }}">
             <input type="hidden" name="start_date" value="{{ request('start_date') }}">
@@ -62,7 +62,7 @@
                         <tr>
                             <td>{{ $row->obat->nama_obat ?? 'Obat tidak ditemukan' }}{{ $row->obat?->trashed() ? ' (dihapus)' : '' }}</td>
                             <td>{{ $row->obat->jenis_obat ?? '-' }}</td>
-                            <td>{{ \Carbon\Carbon::parse($row->tanggal)->format('d M Y') }}</td>
+                            <td>{{ \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y') }}</td>
                             <td>{{ $row->jumlah_keluar }}</td>
                             {{-- <td>Rp {{ number_format($row->jumlah_keluar * ($row->obat->harga_satuan ?? 0), 0, ',', '.') }}
                             </td> --}}

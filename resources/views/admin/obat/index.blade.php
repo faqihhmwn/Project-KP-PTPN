@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 
 @section('title', 'Daftar Obat')
 
@@ -100,7 +100,7 @@
                     </div>
 
                     <div class="card-body">
-                        @include('layout.parts.pesan')
+                        @include('layouts.admin-lte.parts.pesan')
 
                         <!-- Filter & Search -->
 <form method="GET" action="{{ route('admin.obat.index') }}">
@@ -176,13 +176,10 @@
                                             <td class="text-center fw-medium">Rp{{ number_format($obat->harga_satuan, 0, ',', '.') }}</td>
                                             <td class="text-center">{{ $obat->satuan }}</td>
                                             <td class="text-center">{{ number_format($obat->stok_awal) }}</td>
-                                            @php
-                                                $sisaStok = $obat->stokSisa($bulan, $tahun);
-                                            @endphp
                                             <td class="text-center">
                                                 <span
-                                                    class="badge {{ $sisaStok <= 10 ? 'bg-danger' : ($sisaStok <= 50 ? 'bg-warning text-dark' : 'bg-success') }}">
-                                                    {{ number_format($sisaStok) }}
+                                                    class="badge {{ $stokSisa[$obat->id] <= 10 ? 'bg-danger' : ($stokSisa[$obat->id] <= 50 ? 'bg-warning text-dark' : 'bg-success') }}">
+                                                    {{ number_format($stokSisa[$obat->id]) }}
                                                 </span>
                                             </td>
                                             <td class="text-center">

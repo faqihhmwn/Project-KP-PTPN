@@ -26,7 +26,7 @@ class UbahLaporanBulananRequest extends FormRequest
      */
     public function laporan(): LaporanBulanan
     {
-        return $this->laporan ??= LaporanBulanan::where('kategori_id', $this->route()->getControllerClass()::KATEGORI_ID)
+        return $this->laporan ??= LaporanBulanan::where('kategori_id', $this->route()->getControllerClass()::JENIS)
             ->findOrFail($this->route('id'));
     }
 }

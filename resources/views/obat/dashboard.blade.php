@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 
 @section('title', 'Dashboard Obat')
 
@@ -33,21 +33,21 @@
                     <div class="card-body">
                         <div class="row g-2">
                             <div class="col-md-2">
-                                <a href="{{ route('obat.index') }}"
+                                <a href="{{ route($rute.'index') }}"
                                     class="btn btn-info w-100 mb-2 d-flex flex-column align-items-center justify-content-center">
                                     <i class="bi bi-list-ul mb-1" style="font-size: 1.5rem;"></i>
                                     Daftar Obat
                                 </a>
                             </div>
                             <div class="col-md-2">
-                                <a href="{{ route('obat.rekapitulasi') }}"
+                                <a href="{{ route($rute.'rekapitulasi') }}"
                                     class="btn btn-warning w-100 mb-2 d-flex flex-column align-items-center justify-content-center">
                                     <i class="bi bi-bar-chart-line mb-1" style="font-size: 1.5rem;"></i>
                                     Rekapitulasi
                                 </a>
                             </div>
                             <div class="col-md-2">
-                                <a href="{{ route('obat.analisis.obat') }}"
+                                <a href="{{ route($rute.'analisis.obat') }}"
                                     class="btn btn-success w-100 mb-2 d-flex flex-column align-items-center justify-content-center">
                                     <i class="bi bi-graph-up mb-1" style="font-size: 1.5rem;"></i>
                                     Analisis Obat

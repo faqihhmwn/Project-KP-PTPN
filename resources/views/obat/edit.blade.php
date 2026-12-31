@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 
 @section('title', 'Edit Obat')
 
@@ -19,7 +19,7 @@
                     </div>
 
                     <div class="card-body">
-                        @include('layout.parts.pesan')
+                        @include('layouts.admin-lte.parts.pesan')
 
                         <form action="{{ route('obat.update', $obat) }}"
                             method="POST">

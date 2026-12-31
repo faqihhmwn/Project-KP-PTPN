@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Laporan;
 
+use App\Enums\JenisLaporan;
 use App\Http\Controllers\Concerns\MembatasiAksesUnit;
-use App\Http\Controllers\Laporan\KategoriKhususController;
 use App\Models\InputManual;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,7 +31,7 @@ class KategoriKhususRequest extends FormRequest
     {
         return [
             'unit_id' => [Rule::excludeIf(! $this->adalahAdmin()), 'required', 'integer', 'exists:units,id'],
-            'subkategori_id' => ['required', 'integer', Rule::exists('subkategori', 'id')->where('kategori_id', KategoriKhususController::KATEGORI_ID)],
+            'subkategori_id' => ['required', 'integer', Rule::exists('subkategori', 'id')->where('kategori_id', JenisLaporan::KategoriKhusus->value)],
             'nama' => ['required', 'string', 'max:255'],
             'status' => ['required', 'string', 'max:100'],
             'jenis_disabilitas' => [Rule::requiredIf($this->pekerjaDisabilitas()), 'nullable', 'string', 'max:255'],

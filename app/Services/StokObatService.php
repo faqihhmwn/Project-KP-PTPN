@@ -10,6 +10,7 @@ use App\Models\PenerimaanObat;
 use App\Models\RekapitulasiObat;
 use App\Models\RiwayatStokObat;
 use App\Models\User;
+use App\Support\RekapObatSebulan;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -90,6 +91,74 @@ class StokObatService
 
             return $penerimaan;
         }, 3);
+    }
+
+    /**
+     * Rekap satu bulan untuk banyak obat dengan jumlah query tetap (empat), berapa pun obatnya.
+     *
+     * @param  Collection<int, Obat>  $obats
+     * @return Collection<int, RekapObatSebulan> per ID obat, urut seperti $obats
+     */
+    public function rekapSebulan(Collection $obats, int $bulan, int $tahun): Collection
+    {
+        $awal = sprintf('%04d-%02d-01', $tahun, $bulan);
+        $awalBerikutnya = Carbon::parse($awal)->addMonth()->toDateString();
+
+        $sebulan = fn (string $model, string $kolomTanggal) => $model::whereIn('obat_id', $obats->pluck('id'))
+            ->where($kolomTanggal, '>=', $awal)
+            ->where($kolomTanggal, '<', $awalBerikutnya)
+            ->orderBy($kolomTanggal)
+            ->get()
+            ->toBase()
+            ->groupBy('obat_id');
+
+        $stokAwal = Obat::stokAwalUntuk($obats, $bulan, $tahun);
+        $pemakaian = $sebulan(RekapitulasiObat::class, 'tanggal');
+        $penerimaan = $sebulan(PenerimaanObat::class, 'tanggal_masuk');
+
+        return $obats->toBase()->mapWithKeys(fn (Obat $obat) => [$obat->id => new RekapObatSebulan(
+            $obat,
+            $stokAwal[$obat->id],
+            $pemakaian->get($obat->id, collect())
+                ->where('unit_id', $obat->unit_id)
+                ->keyBy(fn ($baris) => substr($baris->tanggal, 0, 10)),
+            $penerimaan->get($obat->id, collect())
+                ->where('unit_id', $obat->unit_id)
+                ->groupBy(fn ($baris) => substr($baris->tanggal_masuk, 0, 10))
+                ->map(fn ($baris) => (int) $baris->sum('jumlah_masuk')),
+        )]);
+    }
+
+    /**
+     * Pemakaian satu obat selama satu bulan, hanya hari yang ada pemakaiannya.
+     */
+    public function pemakaianSebulan(Obat $obat, int $bulan, int $tahun): Collection
+    {
+        return RekapitulasiObat::where('obat_id', $obat->id)
+            ->where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->where('jumlah_keluar', '>', 0)
+            ->orderBy('tanggal')
+            ->get();
+    }
+
+    /**
+     * Jumlah, biaya, dan waktu input terakhir satu obat untuk satu bulan.
+     *
+     * @return array{jumlah: int, biaya: float, inputTerakhir: ?Carbon}
+     */
+    public function ringkasanPemakaian(Obat $obat, Carbon $bulan): array
+    {
+        $rekap = RekapitulasiObat::where('obat_id', $obat->id)
+            ->where('tanggal', '>=', $bulan->copy()->startOfMonth()->toDateString())
+            ->where('tanggal', '<', $bulan->copy()->startOfMonth()->addMonth()->toDateString())
+            ->get();
+
+        return [
+            'jumlah' => $rekap->sum('jumlah_keluar'),
+            'biaya' => $rekap->sum(fn ($baris) => $baris->jumlah_keluar * $obat->hargaPada($baris)),
+            'inputTerakhir' => $rekap->max('created_at'),
+        ];
     }
 
     /**

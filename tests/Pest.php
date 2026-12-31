@@ -61,3 +61,33 @@ function isiExcel(Illuminate\Testing\TestResponse $respons): string
 
     return implode("\n", array_map(fn ($kolom) => implode('|', $kolom), $baris));
 }
+
+/**
+ * Laporan bulanan standar: slug => [kategori_id, salah satu subkategori_id, judul].
+ *
+ * Sengaja ditulis ulang di sini, tidak diambil dari enum JenisLaporan, supaya tes
+ * gagal bila ID atau slug yang sudah dipakai data dan URL ikut berubah.
+ */
+const LAPORAN = [
+    'kependudukan' => [1, 1, 'Kependudukan'],
+    'penyakit' => [2, 9, 'Penyakit'],
+    'opname' => [3, 25, 'Opname'],
+    'penyakit-kronis' => [4, 29, 'Penyakit Kronis'],
+    'konsultasi-klinik' => [5, 39, 'Konsultasi Klinik'],
+    'cuti-sakit' => [6, 41, 'Cuti Sakit'],
+    'peserta-kb' => [7, 43, 'Peserta KB'],
+    'metode-kb' => [8, 50, 'Metode KB'],
+    'kehamilan' => [9, 56, 'Kehamilan'],
+    'imunisasi' => [10, 59, 'Imunisasi'],
+    'kematian' => [11, 68, 'Kematian'],
+    'klaim-asuransi' => [12, 72, 'Klaim Asuransi'],
+    'kecelakaan-kerja' => [13, 74, 'Kecelakaan Kerja'],
+    'sakit-berkepanjangan' => [14, 78, 'Sakit Berkepanjangan'],
+    'absensi-dokter-honorer' => [15, 80, 'Absensi Dokter Honorer'],
+];
+
+/** Isi yang sama dalam bentuk dataset Pest. */
+function semuaLaporan(): array
+{
+    return array_map(fn ($slug) => [$slug, ...LAPORAN[$slug]], array_combine(array_keys(LAPORAN), array_keys(LAPORAN)));
+}

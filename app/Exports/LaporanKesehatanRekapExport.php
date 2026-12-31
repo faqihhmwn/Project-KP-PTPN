@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Models\Unit;
 use App\Models\Kategori;
 use App\Models\LaporanBulanan;
+use App\Support\NamaBulan;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -56,7 +57,7 @@ class LaporanKesehatanRekapExport implements FromCollection, WithHeadings, WithS
         // Baris 2: Subjudul bulan & tahun
         return [
             ["REKAPITULASI LAPORAN KESEHATAN"],
-            ["Bulan: " . strtoupper($this->bulan) . " - Tahun: " . $this->tahun],
+            ["Bulan: " . strtoupper(NamaBulan::dari($this->bulan)) . " - Tahun: " . $this->tahun],
         ];
     }
 

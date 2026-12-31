@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Laporan;
 
+use App\Enums\JenisLaporan;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\MenyetujuiLaporan;
 use App\Services\LaporanBulananService;
@@ -13,7 +14,6 @@ use App\Models\Unit;
 use App\Models\LaporanApproval;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use App\Exports\LaporanKategoriKhususExport;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -21,20 +21,20 @@ class KategoriKhususController extends Controller
 {
     use MenyetujuiLaporan;
 
-    const KATEGORI_ID = 21;
+    const JENIS = JenisLaporan::KategoriKhusus;
 
     public function index(Request $request)
     {
         $is_admin = Auth::guard('admin')->check();
         $authUser = Auth::guard('admin')->user() ?? Auth::guard('web')->user();
 
-        $subkategoris = SubKategori::where('kategori_id', self::KATEGORI_ID)->get();
+        $subkategoris = SubKategori::where('kategori_id', self::JENIS)->get();
         // Halaman unit tidak menerima data unit lain, termasuk di JavaScript-nya
         $units = $is_admin ? Unit::all() : collect();
 
         $query = InputManual::with(['subkategori', 'unit'])
             ->whereHas('subkategori', function ($q) {
-                $q->where('kategori_id', self::KATEGORI_ID);
+                $q->where('kategori_id', self::JENIS);
             });
 
         // Filter
@@ -63,7 +63,7 @@ class KategoriKhususController extends Controller
                       ->paginate(10)
                       ->appends($request->query());
 
-        $approvals = $this->batasiKeUnit(LaporanApproval::where('kategori_id', self::KATEGORI_ID))->get()->keyBy(function ($item) {
+        $approvals = $this->batasiKeUnit(LaporanApproval::where('kategori_id', self::JENIS))->get()->keyBy(function ($item) {
             return $item->unit_id . '-' . $item->bulan . '-' . $item->tahun;
         });
 
@@ -87,14 +87,14 @@ class KategoriKhususController extends Controller
     public function store(KategoriKhususRequest $request, LaporanBulananService $layanan)
     {
         $data = new InputManual(['user_id' => Auth::guard('web')->id()]);
-        $layanan->simpanKategoriKhusus($data, self::KATEGORI_ID, $request->isian());
+        $layanan->simpanKategoriKhusus($data, self::JENIS->value, $request->isian());
 
         return back()->with('success', 'Data berhasil ditambahkan.');
     }
 
     public function update(KategoriKhususRequest $request, LaporanBulananService $layanan)
     {
-        $layanan->simpanKategoriKhusus($request->dataKhusus(), self::KATEGORI_ID, $request->isian());
+        $layanan->simpanKategoriKhusus($request->dataKhusus(), self::JENIS->value, $request->isian());
 
         return back()->with('success', 'Data berhasil diperbarui.');
     }
@@ -103,7 +103,7 @@ class KategoriKhususController extends Controller
     {
         $data = InputManual::findOrFail($id);
         Gate::authorize('delete', $data);
-        $layanan->hapusKategoriKhusus($data, self::KATEGORI_ID);
+        $layanan->hapusKategoriKhusus($data, self::JENIS->value);
 
         return back()->with('success', 'Data berhasil dihapus.');
     }

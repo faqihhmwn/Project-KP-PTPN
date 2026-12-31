@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
 
 @section('title', 'Tambah Obat Baru')
 
@@ -9,15 +9,15 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h4>Tambah Obat Baru</h4>
-                    <a href="/obat/dashboard" class="btn btn-secondary">
+                    <a href="{{ route($rute.'dashboard') }}" class="btn btn-secondary">
                         <i class="fas fa-arrow-left"></i> Kembali ke Farmasi
                     </a>
                 </div>
 
                 <div class="card-body">
-                    @include('layout.parts.pesan')
+                    @include('layouts.admin-lte.parts.pesan')
 
-                    <form action="{{ route('obat.store') }}" method="POST">
+                    <form action="{{ route($rute.'store') }}" method="POST">
                         @csrf
                         <div class="row">
                             <div class="col-md-6">
@@ -107,7 +107,7 @@
                         </div>
 
                         <div class="d-flex justify-content-between">
-                            <a href="{{ route('obat.index') }}" class="btn btn-secondary">
+                            <a href="{{ route($rute.'index') }}" class="btn btn-secondary">
                                 <i class="fas fa-times"></i> Batal
                             </a>
                             <button type="submit" class="btn btn-primary">
