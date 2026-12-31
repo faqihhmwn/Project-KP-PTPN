@@ -1,30 +1,27 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * `expired_date` sengaja dipertahankan karena masih dipakai form, daftar, dan export obat.
      */
     public function up(): void
     {
-        Schema::table('obats', function (Blueprint $table) {
-            $table->dropColumn(['stok_masuk', 'stok_keluar', 'expired_date']);
-        });
+        $kolom = array_filter(
+            ['stok_masuk', 'stok_keluar'],
+            fn ($nama) => Schema::hasColumn('obats', $nama)
+        );
+
+        if ($kolom !== []) {
+            Schema::dropColumns('obats', array_values($kolom));
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('obats', function (Blueprint $table) {
-            $table->integer('stok_masuk')->default(0)->after('stok_awal');
-            $table->integer('stok_keluar')->default(0)->after('stok_masuk');
-            $table->date('expired_date')->nullable()->after('stok_sisa');
-        });
+        // Kedua kolom tidak pernah dipakai aplikasi, jadi tidak dibuat ulang
     }
 };

@@ -1,8 +1,8 @@
 <?php
 
+use App\Support\SkemaDasar;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('units', function (Blueprint $table) {
+        SkemaDasar::buat('units', function (Blueprint $table) {
             $table->id();
             $table->string('nama')->unique();
             $table->timestamps();
@@ -23,6 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('units');
+        SkemaDasar::hapus('units');
     }
 };

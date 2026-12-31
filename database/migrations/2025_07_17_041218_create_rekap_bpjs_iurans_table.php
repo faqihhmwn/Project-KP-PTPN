@@ -1,19 +1,20 @@
 <?php
 
+use App\Support\SkemaDasar;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('rekap_bpjs_iurans', function (Blueprint $table) {
+        SkemaDasar::buat('rekap_bpjs_iurans', function (Blueprint $table) {
             $table->id();
             $table->year('tahun');
             $table->foreignId('bulan_id')->nullable()->constrained('bulans')->onDelete('cascade');
             $table->foreignId('kategori_iuran_id')->nullable()->constrained('kategori_biayas')->onDelete('cascade');
-            $table->decimal('total_iuran_bpjs')->nullable();
+            $table->bigInteger('total_iuran_bpjs')->nullable();
+            $table->boolean('validasi')->default(false);
             // Tiga boolean untuk menandakan cakupan
             $table->boolean('cakupan_semua_bulan')->default(false);
             $table->boolean('cakupan_semua_kategori')->default(false);
@@ -26,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('rekap_bpjs_iurans');
+        SkemaDasar::hapus('rekap_bpjs_iurans');
     }
 };
