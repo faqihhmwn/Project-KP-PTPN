@@ -2,21 +2,25 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\MembacaPeriode;
+use App\Http\Requests\Obat\SimpanObatRequest;
+use App\Http\Requests\Obat\UbahObatRequest;
+use App\Services\KunciPeriode;
+use App\Services\StokObatService;
+use App\Support\UrlKembali;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Concerns\MemvalidasiKadaluarsa;
 use App\Models\Obat;
+use App\Models\RekapitulasiValidasiGlobal;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
-use Maatwebsite\Excel\Facades\Excel;
-use App\Exports\ObatExport;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use App\Models\Unit;
 use App\Models\RekapitulasiObat;
 
 class AdminObatController extends Controller
 {
-    use MemvalidasiKadaluarsa;
+    use MembacaPeriode;
 
     public function index(Request $request)
     {
@@ -60,87 +64,46 @@ class AdminObatController extends Controller
         return view('admin.obat.create');
     }
 
-    public function store(Request $request)
+    /**
+     * Tambahkan obat ke data induk admin (unit NULL) dan ke setiap unit yang belum memilikinya.
+     */
+    public function store(SimpanObatRequest $request, StokObatService $stok, KunciPeriode $kunci)
     {
-        $validated = $request->validate([
-            'nama_obat' => 'required|string|max:255',
-            'jenis_obat' => 'nullable|string|max:255',
-            'harga_satuan' => 'required|numeric|min:0',
-            'satuan' => 'required|string|max:50',
-            'stok_awal' => 'required|integer|min:0',
-            'keterangan' => 'nullable|string|max:500',
-        ]);
+        $data = $request->validated();
+        $sudahPunya = Obat::whereRaw('UPPER(nama_obat) = ?', [$data['nama_obat']])->pluck('unit_id');
+        $unitTujuan = collect([null, ...Unit::orderBy('id')->pluck('id')])->reject(fn ($id) => $sudahPunya->containsStrict($id));
 
-        // Format nama obat menjadi kapital semua
-        $validated['nama_obat'] = strtoupper($validated['nama_obat']);
-
-        // Cek apakah nama obat sudah ada (case-insensitive)
-        $obatExists = \App\Models\Obat::whereRaw('UPPER(nama_obat) = ?', [$validated['nama_obat']])
-            ->where('unit_id', Auth::user()->unit_id)
-            ->exists();
-
-        if ($obatExists) {
-            return back()
-                ->withInput()
-                ->withErrors(['nama_obat' => 'Obat sudah ada!']);
+        if ($unitTujuan->filter()->isEmpty()) {
+            return back()->withInput()->withErrors(['nama_obat' => 'Obat dengan nama ini sudah ada di semua unit.']);
         }
 
-        // ✅ Tambahkan 1 entri obat untuk admin (unit_id = null)
-        $obatAdmin = Obat::create([
-            'nama_obat' => $validated['nama_obat'],
-            'jenis_obat' => $validated['jenis_obat'] ?? null,
-            'harga_satuan' => $validated['harga_satuan'],
-            'satuan' => $validated['satuan'],
-            'keterangan' => $validated['keterangan'] ?? null,
-            'unit_id' => null,
-            'stok_awal' => $validated['stok_awal'],
-        ]);
+        DB::transaction(function () use ($data, $unitTujuan, $stok, $kunci) {
+            $awalBulan = now()->startOfMonth();
+            $barisAwal = [];
 
-        // Opsional: jika ingin juga rekap admin (biasanya tidak)
-        /*
-    RekapitulasiObat::create([
-        'obat_id' => $obatAdmin->id,
-        'unit_id' => null,
-        'tanggal' => now()->startOfMonth(),
-        'bulan' => now()->format('m'),
-        'tahun' => now()->format('Y'),
-        'jumlah_masuk' => $validated['stok_awal'],
-        'jumlah_keluar' => 0,
-        'keterangan' => 'Stok awal dari admin',
-    ]);
-    */
+            foreach ($unitTujuan as $unitId) {
+                $obat = $stok->buatObat($data, $unitId);
 
-        // ✅ Tambahkan ke semua unit
-        $units = Unit::all();
-        foreach ($units as $unit) {
-            $obat = Obat::create([
-                'nama_obat' => $validated['nama_obat'],
-                'jenis_obat' => $validated['jenis_obat'] ?? null,
-                'harga_satuan' => $validated['harga_satuan'],
-                'satuan' => $validated['satuan'],
-                'keterangan' => $validated['keterangan'] ?? null,
-                'unit_id' => $unit->id,
-                'stok_awal' => $validated['stok_awal'],
-            ]);
+                if ($unitId) {
+                    $barisAwal[] = ['obat_id' => $obat->id, 'tanggal' => $awalBulan->toDateString(), 'jumlah_keluar' => 0];
+                }
+            }
 
-            RekapitulasiObat::create([
-                'obat_id' => $obat->id,
-                'unit_id' => $unit->id,
-                'tanggal' => now()->startOfMonth()->toDateString(),
-                'bulan' => now()->format('m'),
-                'tahun' => now()->format('Y'),
-                'jumlah_masuk' => $validated['stok_awal'],
-                'jumlah_keluar' => 0,
-                'keterangan' => 'Stok awal dari admin',
-            ]);
-        }
+            // Export hanya memuat obat yang punya baris rekap, jadi obat baru diberi satu baris kosong
+            if (! $kunci->obatTerkunci($awalBulan->month, $awalBulan->year)) {
+                $stok->catatPemakaian($barisAwal);
+            }
+        });
 
-        return redirect()->route('admin.obat.index', ['unit_id' => $obat->unit_id])
-            ->with('success', 'Obat berhasil ditambahkan ke semua unit.');
+        $dilewati = $sudahPunya->filter()->unique()->count();
+
+        return redirect()->route('admin.obat.index', ['unit_id' => $unitTujuan->last()])
+            ->with('success', 'Obat berhasil ditambahkan ke '.$unitTujuan->filter()->count().' unit.'
+                .($dilewati ? " $dilewati unit dilewati karena sudah memiliki obat ini." : ''));
     }
 
 
-    public function show(Obat $obat)
+    public function show(Request $request, Obat $obat)
     {
         $obat->load('unit');
         // Load relasi rekapitulasiObat
@@ -178,14 +141,17 @@ class AdminObatController extends Controller
 
         // Hitung total penggunaan bulan ini
         $totalPenggunaanBulanIni = $bulanIni->sum('jumlah_keluar');
-        $totalBiayaBulanIni = $totalPenggunaanBulanIni * $obat->harga_satuan;
+        $totalBiayaBulanIni = $bulanIni->sum(fn ($rekap) => $rekap->jumlah_keluar * $obat->hargaPada($rekap));
 
         // Hitung total penggunaan bulan lalu
         $totalPenggunaanBulanLalu = $bulanLalu->sum('jumlah_keluar');
-        $totalBiayaBulanLalu = $totalPenggunaanBulanLalu * $obat->harga_satuan;
+        $totalBiayaBulanLalu = $bulanLalu->sum(fn ($rekap) => $rekap->jumlah_keluar * $obat->hargaPada($rekap));
+
+        $urlKembali = $this->urlKembali($request, $obat);
 
         return view('admin.obat.show', compact(
             'obat',
+            'urlKembali',
             'bulanIni',
             'bulanLalu',
             'totalPenggunaanBulanIni',
@@ -197,131 +163,60 @@ class AdminObatController extends Controller
         ));
     }
 
-    public function edit(Obat $obat)
+    public function edit(Request $request, Obat $obat)
     {
-        $obat->load('unit'); // Memuat relasi unit
-        return view('admin.obat.edit', compact('obat'));
+        $obat->load('unit');
+        $urlKembali = $this->urlKembali($request, $obat);
+
+        return view('admin.obat.edit', compact('obat', 'urlKembali'));
     }
 
-    public function update(Request $request, Obat $obat)
+    /**
+     * Hanya obat yang dipilih yang berubah; obat bernama sama di unit lain tidak disentuh.
+     */
+    public function update(UbahObatRequest $request, Obat $obat)
     {
-        $messages = [
-            'expired_date.after_or_equal' => 'Tanggal kadaluarsa harus sama dengan atau setelah hari ini.',
-            'expired_date.date' => 'Format tanggal kadaluarsa tidak valid.'
-        ];
+        $obat->update($request->validated());
 
-        $validated = $request->validate([
-            'jenis_obat' => 'nullable|string|max:255',
-            'harga_satuan' => 'required|numeric|min:0',
-            'satuan' => 'required|string|max:50',
-            'keterangan' => 'nullable|string',
-            'expired_date' => $this->aturanKadaluarsa($request, $obat),
-        ], $messages);
-
-        // Ambil semua entri obat dengan nama yang sama (termasuk admin dan unit)
-        $obats = Obat::where('nama_obat', $obat->nama_obat)->get();
-
-        foreach ($obats as $item) {
-            $item->update([
-                'jenis_obat' => $validated['jenis_obat'] ?? $item->jenis_obat,
-                'harga_satuan' => $validated['harga_satuan'],
-                'satuan' => $validated['satuan'],
-                'keterangan' => $validated['keterangan'] ?? $item->keterangan,
-                'expired_date' => $validated['expired_date'] ?? $item->expired_date,
-            ]);
-        }
-
-        return redirect()->route('admin.obat.index', ['unit_id' => $obat->unit_id])
-            ->with('success', 'Obat berhasil diperbarui di semua unit.');
+        return redirect()->to($this->urlKembali($request, $obat))
+            ->with('success', 'Obat berhasil diperbarui di '.($obat->unit->nama ?? 'data induk').'.');
     }
 
 
+    /**
+     * Hanya obat yang dipilih yang dihapus; obat bernama sama di unit lain tetap ada.
+     */
     public function destroy(Obat $obat)
     {
-        try {
-            // Cari semua obat dengan nama yang sama
-            $allObatSama = Obat::where('nama_obat', $obat->nama_obat)->get();
+        // Soft delete: riwayat pemakaian dan penerimaan tetap tersimpan
+        $obat->delete();
 
-            foreach ($allObatSama as $item) {
-                // Soft delete: riwayat pemakaian dan penerimaan tetap tersimpan
-                $item->delete();
-            }
+        return redirect()->route('admin.obat.index', ['unit_id' => $obat->unit_id])
+            ->with('success', 'Obat berhasil dihapus dari '.($obat->unit->nama ?? 'data induk').'. Riwayatnya tetap tersimpan.');
+    }
 
-            return redirect()->route('admin.obat.index', ['unit_id' => $obat->unit_id])
-                ->with('success', 'Obat berhasil dihapus dari daftar semua unit. Riwayatnya tetap tersimpan.');
-        } catch (\Exception $e) {
-            return redirect()->route('admin.obat.index')
-                ->with('error', 'Gagal menghapus obat: ' . $e->getMessage());
-        }
+    private function urlKembali(Request $request, Obat $obat): string
+    {
+        return UrlKembali::aman($request->input('return_url'), route('admin.obat.index', ['unit_id' => $obat->unit_id]));
     }
 
 
     public function rekapitulasi(Request $request)
-{
-    $bulan = $request->get('bulan', Carbon::now()->month);
-    $tahun = $request->get('tahun', Carbon::now()->year);
-    $unitId = $request->get('unit_id');
+    {
+        [$bulan, $tahun] = $this->periodeDipilih($request);
+        $unitId = $request->integer('unit_id') ?: null;
 
-    $user = Auth::guard('admin')->user();
-    if (!$user) {
-        return redirect()->route('login')->with('error', 'Sesi login sudah habis. Silakan login kembali.');
+        return view('admin.obat.rekapitulasi', [
+            'units' => Unit::all(),
+            'unitId' => $unitId,
+            'bulan' => $bulan,
+            'tahun' => $tahun,
+            'daysInMonth' => Carbon::create($tahun, $bulan)->daysInMonth,
+            // Kosong sampai admin memilih unit
+            'obats' => $unitId ? Obat::with('unit')->where('unit_id', $unitId)->orderBy('nama_obat')->get() : collect(),
+            'isValidated' => RekapitulasiValidasiGlobal::where('bulan', $bulan)->where('tahun', $tahun)->exists(),
+        ]);
     }
-
-    // Jika klik tombol export
-    if ($request->get('export') == '1') {
-        return $this->exportExcel($request);
-    }
-
-    $daysInMonth = Carbon::createFromDate($tahun, (int)$bulan, 1)->daysInMonth;
-    $units = \App\Models\Unit::all();
-
-    // Jika unit belum dipilih
-    if (!$unitId) {
-        $obats = collect();
-        $rekapitulasi = collect();
-        $isValidated = false;
-
-        return view('admin.obat.rekapitulasi', compact(
-            'units',
-            'unitId',
-            'bulan',
-            'tahun',
-            'daysInMonth',
-            'obats',
-            'rekapitulasi',
-            'isValidated'
-        ));
-    }
-
-    // Jika unit dipilih
-    $obats = Obat::where('unit_id', $unitId)
-        ->with(['rekapitulasiObatByUnit' => function ($query) use ($bulan, $tahun) {
-            $query->where('bulan', $bulan)->where('tahun', $tahun);
-        }])
-        ->get();
-
-    $rekapitulasi = RekapitulasiObat::with(['obat', 'user'])
-        ->where('unit_id', $unitId)
-        ->where('bulan', $bulan)
-        ->where('tahun', $tahun)
-        ->get();
-
-    // Gunakan sistem validasi global dari tabel
-    $isValidated = \App\Models\RekapitulasiValidasiGlobal::where('bulan', $bulan)
-        ->where('tahun', $tahun)
-        ->exists();
-
-    return view('admin.obat.rekapitulasi', compact(
-        'obats',
-        'rekapitulasi',
-        'bulan',
-        'tahun',
-        'daysInMonth',
-        'unitId',
-        'units',
-        'isValidated'
-    ));
-}
 
 
 
@@ -348,44 +243,13 @@ class AdminObatController extends Controller
         ));
     }
 
-    public function exportExcel(Request $request)
-    {
-        $request->validate([
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'include_daily' => 'nullable|boolean'
-        ]);
-
-        try {
-            $startDate = Carbon::parse($request->start_date);
-            $endDate = Carbon::parse($request->end_date);
-            $includeDailyData = $request->boolean('include_daily', false);
-
-            // Validasi maksimal 3 bulan
-            if ($startDate->diffInMonths($endDate) > 3) {
-                return redirect()->back()->with('error', 'Range tanggal maksimal 3 bulan.');
-            }
-
-            $filename = "laporan-obat-{$startDate->format('Y-m-d')}-to-{$endDate->format('Y-m-d')}.xlsx";
-
-            return Excel::download(
-                new ObatExport($startDate, $endDate, $includeDailyData),
-                $filename
-            );
-        } catch (\Exception $e) {
-            Log::error('Export error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Gagal mengexport data: ' . $e->getMessage());
-        }
-    }
-
     public function showRekapitulasi(Request $request, Obat $obat)
 {
     // Pastikan relasi unit dimuat
     $obat->load('unit');
 
     // Get bulan & tahun dari request atau default ke bulan/tahun sekarang
-    $bulan = $request->get('bulan', Carbon::now()->month);
-    $tahun = $request->get('tahun', Carbon::now()->year);
+    [$bulan, $tahun] = $this->periodeDipilih($request);
 
     // Ambil rekap harian untuk bulan & tahun yang dipilih
     $rekapHarian = \App\Models\RekapitulasiObat::where('obat_id', $obat->id)

@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Auth;
 
 
 class Obat extends Model
@@ -109,6 +108,19 @@ class Obat extends Model
         return $this->expired_date->diffInDays(Carbon::now()) <= $days;
     }
 
+    /**
+     * Harga yang berlaku untuk satu baris pemakaian.
+     *
+     * Pemakaian yang sudah tercatat memakai harga saat itu (snapshot), sehingga perubahan
+     * harga obat tidak mengubah biaya bulan-bulan yang lalu.
+     */
+    public function hargaPada(?RekapitulasiObat $rekap): float
+    {
+        $hargaTercatat = $rekap?->jumlah_keluar > 0 ? $rekap->harga_satuan : null;
+
+        return (float) ($hargaTercatat ?? $this->harga_satuan);
+    }
+
     // Method untuk format harga
     public function getFormattedHargaAttribute()
     {
@@ -118,11 +130,5 @@ class Obat extends Model
     public function unit()
     {
         return $this->belongsTo(Unit::class);
-    }
-
-    public function rekapitulasiObatByUnit()
-    {
-        return $this->hasMany(RekapitulasiObat::class)
-            ->where('unit_id', Auth::user()->unit_id);
     }
 }

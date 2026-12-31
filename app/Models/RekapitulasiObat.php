@@ -26,6 +26,11 @@ class RekapitulasiObat extends Model
 
     // `tanggal` sengaja tidak di-cast: pencarian di controller membandingkannya sebagai teks Y-m-d
     protected $casts = [
+        'bulan' => 'integer',
+        'tahun' => 'integer',
+        'stok_awal' => 'integer',
+        'jumlah_keluar' => 'integer',
+        'sisa_stok' => 'integer',
         'harga_satuan' => 'decimal:2',
         'total_biaya' => 'decimal:2',
     ];

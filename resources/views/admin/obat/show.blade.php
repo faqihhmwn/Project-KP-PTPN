@@ -11,19 +11,14 @@
                         <!-- <a href="{{ route('obat.index') }}" class="btn btn-secondary">
                             <i class="fas fa-arrow-left"></i> Kembali
                         </a> -->
-                         <a href="{{ request()->get('return_url', route('admin.obat.index')) }}" class="btn btn-secondary">
+                         <a href="{{ $urlKembali }}" class="btn btn-secondary">
                             <i class="fas fa-arrow-left"></i> Kembali Ke {{ request()->has('return_url') ? 'Rekapitulasi' : 'Daftar Obat' }}
                         </a>
                     </div>
                 </div>
 
                 <div class="card-body">
-                    @if(session('success'))
-                        <div class="alert alert-success alert-dismissible fade show" role="alert">
-                            {{ session('success') }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    @endif
+                    @include('layout.parts.pesan')
 
                     <!-- Informasi Obat -->
                     <div class="row mb-4">

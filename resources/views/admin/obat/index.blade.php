@@ -100,12 +100,7 @@
                     </div>
 
                     <div class="card-body">
-                        @if (session('success'))
-                            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                {{ session('success') }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        @endif
+                        @include('layout.parts.pesan')
 
                         <!-- Filter & Search -->
 <form method="GET" action="{{ route('admin.obat.index') }}">
@@ -205,8 +200,8 @@
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="btn btn-danger btn-sm"
-                                                            onclick="return confirm('Hapus obat ini dari SEMUA unit?\n\n📌 {{ $obat->nama_obat }}\n\nObat hilang dari daftar, tetapi riwayat pemakaian dan penerimaannya tetap tersimpan.')"
-                                                            title="Hapus Permanen">
+                                                            onclick="return confirm('Hapus obat ini dari {{ $obat->unit->nama ?? 'unit ini' }}?\n\n📌 {{ $obat->nama_obat }}\n\nObat hilang dari daftar, tetapi riwayat pemakaian dan penerimaannya tetap tersimpan.')"
+                                                            title="Hapus">
                                                             <i class="fas fa-trash"></i>
                                                         </button>
                                                     </form>

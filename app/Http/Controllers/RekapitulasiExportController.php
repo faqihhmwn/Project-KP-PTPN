@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Exports\ObatExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 
 class RekapitulasiExportController extends Controller
@@ -27,7 +26,7 @@ class RekapitulasiExportController extends Controller
 
         // Batasi rentang tanggal maksimal 3 bulan
         if ($startDate->diffInMonths($endDate) > 3) {
-            return back()->with('error', 'Range tanggal maksimal 3 bulan');
+            return back()->with('error', 'Range tanggal maksimal 3 bulan.');
         }
 
         $filename = 'rekapitulasi-obat-' . $startDate->format('F-Y') . '.xlsx';
@@ -35,7 +34,7 @@ class RekapitulasiExportController extends Controller
         try {
             return Excel::download(new ObatExport($startDate, $endDate, $unitId), $filename);
         } catch (\Throwable $e) {
-            Log::error('Export rekapitulasi obat gagal', ['exception' => $e]);
+            report($e);
 
             return back()->with('error', 'Gagal mengekspor data. Silakan coba lagi.');
         }

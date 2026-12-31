@@ -56,9 +56,11 @@ it('mencatat pencatat di kolom yang sesuai jenis akunnya', function () {
     $this->app['auth']->forgetGuards();
     $this->actingAs($admin, 'admin');
     $this->postJson(route('admin.obat.penerimaan.store'), $penerimaan)->assertOk();
+    // Baris yang nilainya tidak berubah tetap atas nama pencatat sebelumnya
+    $pemakaian['bulk'][0]['jumlah_keluar'] = 4;
     $this->postJson(route('admin.obat.rekapitulasi-obat.input-harian'), $pemakaian)->assertOk();
     expect($pencatat())->each->toBe(['user_id' => null, 'admin_id' => $admin->id])
-        ->and((float) RekapitulasiObat::sole()->total_biaya)->toBe(3001.0);
+        ->and((float) RekapitulasiObat::sole()->total_biaya)->toBe(6002.0);
 });
 
 it('mempertahankan tanggal kedaluwarsa saat obat diedit', function () {

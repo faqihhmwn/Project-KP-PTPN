@@ -21,6 +21,7 @@
                     <div class="mb-3">
                         <label for="jumlah_masuk" class="form-label">Jumlah Masuk</label>
                         <input type="number" class="form-control" id="jumlah_masuk" required min="1">
+                        <small class="form-text text-muted">Jika sudah ada penerimaan di tanggal yang sama, jumlah ini ditambahkan ke jumlah sebelumnya.</small>
                     </div>
                     <div class="mb-3">
                         <label for="tanggal_masuk" class="form-label">Tanggal Masuk</label>

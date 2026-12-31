@@ -77,7 +77,11 @@
                         @endif
                     </td>
                     <td class="d-flex flex-wrap gap-2">
-                        <a href="#" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ $item->id }}">Edit</a>
+                        @if ($isRowApproved)
+                            <button class="btn btn-sm btn-secondary" disabled title="Batalkan persetujuan terlebih dahulu">Edit</button>
+                        @else
+                            <a href="#" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ $item->id }}">Edit</a>
+                        @endif
                         <!-- <form action="{{ route('laporan.kategori-khusus.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini secara permanen?')"> -->
                         <!-- @csrf -->
                         <!-- @method('DELETE') -->
@@ -85,7 +89,9 @@
                         <!-- </form> -->
                     </td>
                 </tr>
-                @include('admin.laporan.modal.modal-kategori-khusus')
+                @if (! $isRowApproved)
+                    @include('admin.laporan.modal.modal-kategori-khusus')
+                @endif
                 @empty
                 <tr>
                     <td colspan="11" class="text-center">Belum ada data.</td>

@@ -79,7 +79,7 @@ class ObatExport implements FromCollection, WithHeadings, WithMapping, WithStyle
 
         $rekapList = $this->rekapData[$obat->id] ?? collect();
 
-        $hargaSatuan = $rekapList->first()?->harga_satuan ?? $obat->harga_satuan;
+        $hargaSatuan = $obat->hargaPada($rekapList->firstWhere('jumlah_keluar', '>', 0));
 
         $row = [
             $this->rowNumber,

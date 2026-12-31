@@ -2,46 +2,45 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use App\Exports\ObatExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Support\Facades\Auth;
 use App\Models\Unit;
 
 class AdminRekapitulasiExportController extends Controller
 {
+    /**
+     * Unduh rekapitulasi obat milik unit yang dipilih admin.
+     */
     public function export(Request $request)
-{
-    try {
+    {
+        // Di luar try agar pesan validasi tetap sampai ke pengguna
         $request->validate([
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'unit_id' => 'required|exists:units,id', // ✅ validasi unit_id
+            'unit_id' => 'required|integer|exists:units,id',
         ]);
 
         $startDate = Carbon::parse($request->start_date);
         $endDate = Carbon::parse($request->end_date);
-        $unitId = $request->unit_id; // ✅ Ambil dari filter
+        $unit = Unit::findOrFail($request->unit_id);
 
-        // Maksimal 3 bulan
+        // Batasi rentang tanggal maksimal 3 bulan
         if ($startDate->diffInMonths($endDate) > 3) {
-            return back()->with('error', 'Range tanggal maksimal 3 bulan');
+            return back()->with('error', 'Range tanggal maksimal 3 bulan.');
         }
 
-        $unitId = $request->get('unit_id');
-        $unitName = Unit::find($unitId)?->nama ?? 'Unknown';
+        $filename = 'rekapitulasi-obat-'.$startDate->format('F-Y').'-unit-'.Str::upper(Str::slug($unit->nama)).'.xlsx';
 
-        $filename = 'rekapitulasi-obat-' . $startDate->format('F-Y') . '-unit-' . strtoupper(str_replace(' ', '-', $unitName)) . '.xlsx';
+        try {
+            return Excel::download(new ObatExport($startDate, $endDate, $unit->id), $filename);
+        } catch (\Throwable $e) {
+            report($e);
 
-        return Excel::download(
-            new ObatExport($startDate, $endDate, $unitId), // ✅ Gunakan unit_id dari request
-            $filename
-        );
-    } catch (\Exception $e) {
-        return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengekspor data. Silakan coba lagi.');
+        }
     }
-}
-
 }

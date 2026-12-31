@@ -64,7 +64,11 @@
             <td>{{ $row->tahun }}</td>
             <td>@if($isRowApproved)<span class="badge bg-success">Disetujui</span>@else<span class="badge bg-warning text-dark">Menunggu</span>@endif</td>
             <td>
-                <a href="#" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ $row->id }}">Edit</a>
+                @if ($isRowApproved)
+                    <button class="btn btn-sm btn-secondary" disabled title="Batalkan persetujuan terlebih dahulu">Edit</button>
+                @else
+                    <a href="#" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ $row->id }}">Edit</a>
+                @endif
                 <!-- <form action="{{ route('laporan.kependudukan.destroy', $row->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini secara permanen?')"> -->
                 <!-- @csrf -->
                 <!-- @method('DELETE') -->
@@ -72,7 +76,9 @@
                 <!-- </form> -->
             </td>
         </tr>
-        @include('admin.laporan.modal.modal-kependudukan')
+        @if (! $isRowApproved)
+            @include('admin.laporan.modal.modal-kependudukan')
+        @endif
         @empty
         <tr>
             <td colspan="8" class="text-center">Belum ada data.</td>

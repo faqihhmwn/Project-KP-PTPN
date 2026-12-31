@@ -12,26 +12,18 @@
                         <h4>Edit Obat: {{ $obat->nama_obat }}</h4>
                         <!-- <a href="{{ route('admin.obat.index') }}" class="btn btn-secondary">
                                     <i class="fas fa-arrow-left"></i> Kembali -->
-                        <a href="{{ request()->get('return_url', route('admin.obat.index')) }}" class="btn btn-secondary">
+                        <a href="{{ $urlKembali }}" class="btn btn-secondary">
                             <i class="fas fa-arrow-left"></i> Kembali ke
                             {{ request()->has('return_url') ? 'Rekapitulasi' : 'Daftar Obat' }}
                         </a>
                     </div>
 
                     <div class="card-body">
-                        @if ($errors->any())
-                            <div class="alert alert-danger">
-                                <ul class="mb-0">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
+                        @include('layout.parts.pesan')
 
-                        <form action="{{ route('admin.obat.update', $obat) }}?return_url={{ request()->get('return_url') }}"
+                        <form action="{{ route('admin.obat.update', $obat) }}"
                             method="POST">
-                            <input type="hidden" name="return_url" value="{{ request()->get('return_url') }}">
+                            <input type="hidden" name="return_url" value="{{ $urlKembali }}">
                             @csrf
                             @method('PUT')
                             

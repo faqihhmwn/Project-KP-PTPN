@@ -2,33 +2,19 @@
 
 namespace App\Http\Controllers\Concerns;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Aturan akses antar-unit yang dipakai bersama oleh semua controller.
+ * Pembantu untuk membatasi query dan isian ke unit pengguna.
  *
- * - Admin (guard `admin`) boleh mengakses data semua unit.
- * - Pengguna unit (guard `web`) hanya boleh mengakses data unitnya sendiri.
+ * Boleh tidaknya sebuah baris data diakses diputuskan oleh Policy (lihat DataUnitPolicy),
+ * lewat `Gate::authorize()`.
  */
 trait MembatasiAksesUnit
 {
-    /**
-     * Hentikan permintaan (403) jika data bukan milik unit pengguna.
-     *
-     * @param  Model  $data  Model apa pun yang memiliki kolom `unit_id`.
-     */
-    protected function pastikanMilikUnit(Model $data): void
+    protected function adalahAdmin(): bool
     {
-        if (Auth::guard('admin')->check()) {
-            return;
-        }
-
-        abort_unless(
-            (int) $data->unit_id === $this->unitIdPengguna(),
-            403,
-            'Anda tidak memiliki akses ke data unit lain.'
-        );
+        return Auth::guard('admin')->check();
     }
 
     /**
@@ -44,5 +30,18 @@ trait MembatasiAksesUnit
         abort_if($unitId === null, 403, 'Akun Anda belum terhubung ke unit mana pun.');
 
         return (int) $unitId;
+    }
+
+    /**
+     * Batasi query ke unit pengguna; admin tetap melihat semua unit.
+     *
+     * @template TQuery
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    protected function batasiKeUnit($query)
+    {
+        return $this->adalahAdmin() ? $query : $query->where('unit_id', $this->unitIdPengguna());
     }
 }
