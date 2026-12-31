@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Exceptions\PeriodeTerkunciException;
 use App\Models\LaporanApproval;
 use App\Models\RekapitulasiValidasiGlobal;
-use Carbon\Carbon;
+use App\Support\NamaBulan;
 use Illuminate\Support\Collection;
 
 /**
@@ -68,6 +68,6 @@ class KunciPeriode
 
     public function namaPeriode(int $bulan, int $tahun): string
     {
-        return Carbon::create($tahun, $bulan, 1)->locale('id')->translatedFormat('F Y');
+        return NamaBulan::periode($bulan, $tahun);
     }
 }
