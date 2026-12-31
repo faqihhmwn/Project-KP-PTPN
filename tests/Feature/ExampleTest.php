@@ -1,7 +1,7 @@
 <?php
 
-it('returns a successful response', function () {
+it('mengarahkan halaman utama ke dashboard', function () {
     $response = $this->get('/');
 
-    $response->assertStatus(200);
+    $response->assertRedirect('/dashboard');
 });

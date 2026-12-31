@@ -22,3 +22,14 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Berkas hasil laravel-ide-helper (buat ulang secara lokal)
+_ide_helper.php
+_ide_helper_models.php
+.phpstorm.meta.php
+
+# Dump dan database lokal: jangan pernah masuk repo
+*.sql
+*.sqlite
+*.sqlite-journal
+fullcode.txt
