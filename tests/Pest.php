@@ -41,7 +41,23 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Pengguna unit; unit dibuat otomatis jika tidak diberikan.
+ */
+function penggunaUnit(?App\Models\Unit $unit = null): App\Models\User
 {
-    // ..
+    $unit ??= App\Models\Unit::create(['nama' => fake()->unique()->lexify('UNIT ??????')]);
+
+    return App\Models\User::factory()->create(['unit_id' => $unit->id]);
+}
+
+/**
+ * Isi lembar pertama berkas Excel yang diunduh, sebagai teks.
+ */
+function isiExcel(Illuminate\Testing\TestResponse $respons): string
+{
+    $berkas = $respons->assertOk()->baseResponse->getFile()->getPathname();
+    $baris = PhpOffice\PhpSpreadsheet\IOFactory::load($berkas)->getActiveSheet()->toArray();
+
+    return implode("\n", array_map(fn ($kolom) => implode('|', $kolom), $baris));
 }
