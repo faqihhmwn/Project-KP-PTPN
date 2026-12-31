@@ -4,7 +4,7 @@
     "type": "project",
     "description": "Simpelkes: sistem pelaporan kesehatan PTPN I Regional 7.",
     "keywords": ["laravel", "pelaporan-kesehatan"],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.2",
         "laravel/framework": "^12.0",
