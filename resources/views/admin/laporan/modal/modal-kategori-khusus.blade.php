@@ -58,7 +58,7 @@
                     </div>
                     <div class="mb-3 jenis-disabilitas-group-{{$item->id}}" style="display: {{ $item->subkategori_id == 82 ? 'block' : 'none' }};">
                         <label class="form-label">Jenis Disabilitas</label>
-                        <select name="jenis_disabilitas" class="form-select">
+                        <select name="jenis_disabilitas" class="form-select jenis-disabilitas-input-{{$item->id}}" @required($item->subkategori_id == 82)>
                             <option value="">-- Pilih Jenis --</option>
                             <option value="Fisik" {{ $item->jenis_disabilitas == 'Fisik' ? 'selected' : '' }}>Fisik</option>
                             <option value="Intelektual" {{ $item->jenis_disabilitas == 'Intelektual' ? 'selected' : '' }}>Intelektual</option>
