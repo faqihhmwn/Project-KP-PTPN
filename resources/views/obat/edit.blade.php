@@ -10,8 +10,6 @@
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h4>Edit Obat: {{ $obat->nama_obat }}</h4>
-                        <!-- <a href="{{ route('obat.index') }}" class="btn btn-secondary">
-                                    <i class="fas fa-arrow-left"></i> Kembali -->
                         <a href="{{ $urlKembali }}" class="btn btn-secondary">
                             <i class="fas fa-arrow-left"></i> Kembali ke
                             {{ request()->has('return_url') ? 'Rekapitulasi' : 'Daftar Obat' }}
@@ -134,23 +132,6 @@
                                 </div>
                             </div>
 
-                            {{-- <div class="row">
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label for="stok_awal" class="form-label">Stok Awal <span
-                                                class="text-danger">*</span></label>
-                                        <input type="number" class="form-control @error('stok_awal') is-invalid @enderror"
-                                            id="stok_awal" name="stok_awal"
-                                            value="{{ old('stok_awal', $obat->stok_awal) }}" min="0" required>
-                                        @error('stok_awal')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
-                                        <div class="form-text">
-                                            <small>Stok saat ini: {{ $obat->stok_sisa }} {{ $obat->satuan }}</small>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div> --}}
 
                             <div class="mb-3">
                                 <label for="keterangan" class="form-label">Keterangan</label>
@@ -161,28 +142,8 @@
                                 @enderror
                             </div>
 
-                            {{-- <!-- Info Stok -->
-                            <div class="alert alert-info">
-                                <h6><i class="fas fa-info-circle"></i> Informasi Stok Saat Ini:</h6>
-                                <div class="row">
-                                    <div class="col-md-3">
-                                        <strong>Stok Awal:</strong><br>
-                                        {{ number_format($obat->stok_awal) }} {{ $obat->satuan }}
-                                    </div>
-                                    <div class="col-md-3">
-                                        <strong>Stok Sisa:</strong><br>
-                                        <span
-                                            class="badge {{ $obat->stok_sisa <= 10 ? 'bg-danger' : ($obat->stok_sisa <= 50 ? 'bg-warning' : 'bg-success') }}">
-                                            {{ number_format($obat->stok_sisa) }} {{ $obat->satuan }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div> --}}
 
                             <div class="d-flex justify-content-between">
-                                {{-- <a href="{{ route('obat.index') }}" class="btn btn-secondary">
-                                    <i class="fas fa-times"></i> Batal
-                                </a> --}}
                                 <div>
                                     <button type="submit" class="btn btn-primary">
                                         <i class="fas fa-save"></i> Update Obat

@@ -29,7 +29,6 @@
 
             <div class="col-md-12 d-flex justify-content-between">
                 <button type="submit" class="btn btn-primary">Filter</button>
-                {{-- <a href="{{ route($rute.'analisis.obat.export', request()->all()) }}" class="btn btn-success">Export</a> --}}
             </div>
         </form>
 
@@ -53,7 +52,6 @@
                         <th>Jenis</th>
                         <th>Tanggal</th>
                         <th>Jumlah Keluar</th>
-                        {{-- <th>Total Biaya</th> --}}
                         <th>Unit</th>
                     </tr>
                 </thead>
@@ -64,8 +62,6 @@
                             <td>{{ $row->obat->jenis_obat ?? '-' }}</td>
                             <td>{{ \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y') }}</td>
                             <td>{{ $row->jumlah_keluar }}</td>
-                            {{-- <td>Rp {{ number_format($row->jumlah_keluar * ($row->obat->harga_satuan ?? 0), 0, ',', '.') }}
-                            </td> --}}
                             <td>{{ $row->unit->nama ?? '-' }}</td>
                         </tr>
                     @empty

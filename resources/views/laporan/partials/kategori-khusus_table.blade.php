@@ -1,4 +1,3 @@
-{{-- TAMBAHKAN TOMBOL BARU DI SINI --}}
 <div class="d-flex justify-content-end mb-3">
     <a href="{{ route('laporan.kategori-khusus.export', request()->query()) }}" class="btn btn-outline-success" target="_blank">
         <i class="fas fa-file-excel"></i> Export Excel

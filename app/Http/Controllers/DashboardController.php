@@ -7,10 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Enums\JenisLaporan;
 use App\Models\LaporanBulanan;
-use App\Models\InputManual; // Tambahkan ini
+use App\Models\InputManual;
 use App\Models\Unit;
 use App\Models\Obat;
-use App\Models\Kategori; // Tambahkan ini
+use App\Models\Kategori;
 use App\Exports\LaporanKesehatanRekapExport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Support\NamaBulan;
@@ -38,8 +38,6 @@ class DashboardController extends Controller
 
         // Filter terpisah untuk Obat
         $unitIdObat = $request->input('unit_id_obat');
-        $bulanObat = $request->input('bulan_obat');
-        $tahunObat = $request->input('tahun_obat');
         $searchNamaObat = $request->input('search_nama');
         $searchJenisObat = $request->input('search_jenis');
 
@@ -58,7 +56,6 @@ class DashboardController extends Controller
                 $subkategoriData = $kategori->subkategori;
                 $laporan = collect();
 
-                // --- PERUBAHAN UTAMA DI SINI ---
                 if ($kategori->id === JenisLaporan::KategoriKhusus->value) { // Jika KATEGORI KHUSUS
                     $query = InputManual::query(); // Ambil dari tabel input_manual
 
@@ -92,7 +89,6 @@ class DashboardController extends Controller
                         return ['nama' => $sub->nama, 'total' => $jumlah];
                     });
                 }
-                // --- AKHIR PERUBAHAN ---
 
                 $ringkasan[] = [
                     'nama' => $kategori->nama,
