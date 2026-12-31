@@ -1,10 +1,12 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
+
+@section('title', 'Rekapitulasi Dana Kapitasi')
 
 @section('content')
     <div class="container mt-4">
         <h3 class="mb-4">Rekapitulasi Biaya Pemakaian Dana Kapitasi</h3>
 
-        @include('layout.parts.pesan')
+        @include('layouts.admin-lte.parts.pesan')
 
         <form method="GET" action="{{ route('rekap.kapitasi.index') }}">
             <div class="row mb-3">
@@ -112,7 +114,7 @@
                                 <tr>
                                     <td>{{ $k->nama }}</td>
                                     <td>
-                                        <input type="text" name="total_biaya_kapitasi[{{ $k->id }}]" class="form-control rupiah-input" required>
+                                        <input type="text" name="total_biaya_kapitasi[{{ $k->id }}]" class="form-control rupiah-input" min="0" required>
                                     </td>
                                 </tr>
                             @endforeach
@@ -153,12 +155,12 @@
                                 <tr>
                                     <td>{{ $row['bulan'] }} {{ $row['tahun'] }}</td>
                                     <td class="bg-primary text-white text-end">
-                                        {{ number_format($row['total_dana_masuk'] ?? 0, 0, ',', '.') }}
+                                        {{ number_format($danaMasuk[$row['bulan_id']] ?? 0, 0, ',', '.') }}
                                     </td>
                                     @foreach ($kategori as $k)
                                         <td>{{ number_format($row['kategori'][$k->id] ?? 0, 0, ',', '.') }}</td>
                                     @endforeach
-                                    <td class="bg-warning fw-bold">{{ number_format($row['total_biaya_kapitasi'] ?? 0, 0, ',', '.') }}
+                                    <td class="bg-warning fw-bold">{{ number_format($row['total'] ?? 0, 0, ',', '.') }}
                                     </td>
                                     <td class="text-center">{{ $row['validasi'] ? 'Tervalidasi' : '-' }}</td>
                                     <td>
@@ -188,7 +190,7 @@
                                 <td class="bg-warning fw-bold">TOTAL BIAYA</td>
                                 {{-- Total Dana Masuk --}}
                                 <td class="bg-info fw-bold text-end">
-                                    {{ number_format($annualTotals['total_dana_masuk'] ?? 0, 0, ',', '.') }}
+                                    {{ number_format(array_sum($danaMasuk), 0, ',', '.') }}
                                 </td>
                                 @foreach ($kategori as $k)
                                     <td class="bg-warning fw-bold">{{ number_format($annualTotals[$k->id] ?? 0, 0, ',', '.') }}</td>
@@ -226,14 +228,14 @@
                                             <div class="mb-3">
                                                 <label class="form-label">Dana Masuk</label>
                                                 <input type="text" name="total_dana_masuk" class="form-control rupiah-input" min="0"
-                                                    value="{{ number_format($row['total_dana_masuk'] ?? 0, 0, ',', '.') }}"
+                                                    value="{{ number_format($danaMasuk[$row['bulan_id']] ?? 0, 0, ',', '.') }}"
                                                     required>
                                             </div>
                                             @foreach ($kategori as $k)
                                                 <div class="mb-3">
                                                     <label class="form-label">{{ $k->nama }}</label>
                                                     <input type="text" name="total_biaya_kapitasi[{{ $k->id }}]"
-                                                        class="form-control rupiah-input"
+                                                        class="form-control rupiah-input" min="0"
                                                         value="{{ $row['kategori'][$k->id] ?? 0 }}" required>
                                                 </div>
                                             @endforeach
@@ -296,7 +298,7 @@
                                 <div class="modal-body">
                                     <label for="saldo_awal_tahun" class="form-label">Saldo Awal Tahun</label>
                                     <input type="text" class="form-control rupiah-input" name="saldo_awal_tahun"
-                                        id="saldo_awal_tahun" value="{{ number_format($saldoAwalTahun ?? 0, 0, ',', '.') }}"
+                                        id="saldo_awal_tahun" min="0" value="{{ number_format($saldoAwalTahun ?? 0, 0, ',', '.') }}"
                                         required>
                                 </div>
                                 <div class="modal-footer">
@@ -422,74 +424,4 @@
 @endpush
 
 
-@push('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const saldoInput = document.getElementById('saldo_awal_tahun', 'total_biaya_kapitasi', 'total_dana_masuk');
-            const form = document.getElementById('formSaldoAwal');
-
-            if (saldoInput) {
-                // Format awal saat load
-                saldoInput.value = formatRupiah(saldoInput.value);
-
-                // Format saat diketik
-                saldoInput.addEventListener('input', function () {
-                    const angka = parseRupiah(this.value);
-                    this.value = formatRupiah(angka);
-                });
-            }
-
-            if (form) {
-                form.addEventListener('submit', function () {
-                    if (saldoInput) {
-                        saldoInput.value = parseRupiah(saldoInput.value);
-                    }
-                });
-            }
-
-                // Helper fungsi rupiah
-            function formatRupiah(angka) {
-                angka = angka.toString().replace(/[^0-9\-]/g, '');
-
-                let isNegative = angka.startsWith('-');
-                let numeric = angka.replace('-', '');
-
-                let formatted = numeric.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-
-                return isNegative ? '-' + formatted : formatted;
-            }
-
-            function parseRupiah(rupiah) {
-                rupiah = rupiah.toString().replace(/\./g, '');
-                return parseInt(rupiah.replace(/[^0-9\-]/g, '')) || 0;
-            }
-        });
-
-        document.addEventListener('DOMContentLoaded', function () {
-        const rupiahInputs = document.querySelectorAll('.rupiah-input');
-
-        // Format saat mengetik
-        rupiahInputs.forEach(input => {
-            input.addEventListener('input', function () {
-                let value = this.value.replace(/[^\d\-]/g, '');
-                this.value = formatRupiah(value);
-            });
-        });
-
-        function formatRupiah(angka) {
-            return angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        }
-
-        // Bersihkan titik sebelum submit (agar bisa disimpan sebagai BIGINT)
-        const forms = document.querySelectorAll('form');
-        forms.forEach(form => {
-            form.addEventListener('submit', function () {
-                const inputs = form.querySelectorAll('.rupiah-input');
-                inputs.forEach(input => {
-                    input.value = input.value.replace(/\./g, '');
-                });
-            });
-        });
-    });
-    </script>
-@endpush
+@include('rekap.partials.skrip-rupiah')

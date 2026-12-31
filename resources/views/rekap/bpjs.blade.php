@@ -1,10 +1,13 @@
-@extends ('layout.app')
-@section ('content')
+@extends('layouts.admin-lte.app')
+
+@section('title', 'Rekapitulasi Iuran BPJS')
+
+@section('content')
 
 <div class="container mt-4">
     <h3 class="mb-4">Rekapitulasi Iuran BPJS Kesehatan</h3>
 
-    @include('layout.parts.pesan')
+    @include('layouts.admin-lte.parts.pesan')
     
     <form method="GET" action="{{ route('rekap.bpjs.index') }}">
         <div class="row mb-3">
@@ -110,7 +113,7 @@
                             @foreach ($kategori as $k)
                                 <td>{{ number_format($row['kategori'][$k->id] ?? 0, 0, ',', '.') }}</td>
                             @endforeach
-                            <td class="bg-warning fw-bold">{{ number_format($row['total_iuran_bpjs'] ?? 0, 0, ',', '.') }}</td>
+                            <td class="bg-warning fw-bold">{{ number_format($row['total'] ?? 0, 0, ',', '.') }}</td>
                             <td class="text-center">{{ $row['validasi'] ? 'Tervalidasi' : '-' }}</td>
                             <td>
                                 @if (empty($row['validasi']))
@@ -212,34 +215,4 @@
     </div>
 @endsection
 
-@push('scripts')
-    <script>
-                document.addEventListener('DOMContentLoaded', function () {
-        const rupiahInputs = document.querySelectorAll('.rupiah-input');
-
-        // Format saat mengetik
-        rupiahInputs.forEach(input => {
-            input.addEventListener('input', function () {
-                let value = this.value.replace(/[^\d]/g, '');
-                this.value = formatRupiah(value);
-            });
-        });
-
-        function formatRupiah(angka) {
-            return angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        }
-
-        // Bersihkan titik sebelum submit (agar bisa disimpan sebagai BIGINT)
-        const forms = document.querySelectorAll('form');
-        forms.forEach(form => {
-            form.addEventListener('submit', function () {
-                const inputs = form.querySelectorAll('.rupiah-input');
-                inputs.forEach(input => {
-                    input.value = input.value.replace(/\./g, '');
-                });
-            });
-        });
-    });
-
-    </script>
-@endpush
+@include('rekap.partials.skrip-rupiah')

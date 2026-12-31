@@ -2,180 +2,91 @@
 
 namespace App\Http\Controllers\Rekap;
 
+use App\Exports\KapitasiExport;
 use App\Http\Requests\Rekap\RekapKapitasiRequest;
-use App\Services\RekapBiayaService;
-use App\Http\Controllers\Controller;
 use App\Models\Bulan;
-use App\Models\KategoriKapitasi;
-use App\Models\RekapDanaKapitasi;
 use App\Models\DanaMasuk;
 use App\Models\SisaSaldoKapitasi;
+use App\Services\RekapBiayaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class KapitasiController extends Controller
+class KapitasiController extends RekapBiayaController
 {
-    public function index(Request $request)
-    {
-        $tahun = range(date('Y'), 2000);
-        $selectedTahun = $request->tahun ?? null;
-        $selectedBulan = $request->bulan ?? null;
-
-        $bulan = Bulan::orderBy('id')->get();
-        $kategori = KategoriKapitasi::orderBy('id')->get();
-
-        $grouped = [];
-        $annualTotals = [];
-
-        // Inisialisasi annualTotals untuk semua kategori dan total keseluruhan
-        foreach ($kategori as $k) {
-            $annualTotals[$k->id] = 0;
-        }
-        $annualTotals['all_kategoris_total'] = 0;
-
-        if ($selectedTahun) {
-            $rawData = RekapDanaKapitasi::with(['kategoriKapitasi', 'bulan'])
-                ->where('tahun', $selectedTahun)
-                ->get();
-
-            foreach ($rawData as $row) {
-                $bulanId = $row->bulan_id;
-                $kategoriId = $row->kategori_kapitasi_id;
-
-                $totalDanaMasuk = DanaMasuk::where('tahun', $selectedTahun)
-                    ->where('bulan_id', $bulanId)
-                    ->value('total_dana_masuk');
-
-                if (!isset($grouped[$bulanId])) {
-                    $grouped[$bulanId] = [
-                        'id' => $row->id,
-                        'bulan_id' => $bulanId,
-                        'bulan' => $row->bulan->nama,
-                        'tahun' => $row->tahun,
-                        'validasi' => false,
-                        'kategori' => [],
-                        'total_biaya_kapitasi' => 0,
-                        'total_dana_masuk' => $totalDanaMasuk
-                    ];
-                }
-
-                if ($kategoriId === null) {
-                    // Status validasi hanya disimpan di baris total
-                    $grouped[$bulanId]['validasi'] = $row->validasi;
-                    $grouped[$bulanId]['total_biaya_kapitasi'] = $row->total_biaya_kapitasi;
-                    $annualTotals['all_kategoris_total'] += $row->total_biaya_kapitasi;
-                } else {
-                    $grouped[$bulanId]['kategori'][$kategoriId] = $row->total_biaya_kapitasi;
-                    $annualTotals[$kategoriId] += $row->total_biaya_kapitasi;
-                }
-
-                // Penting: Setelah loop selesai, urutkan $grouped berdasarkan bulan_id
-            }
-            ksort($grouped);
-            $annualTotals['total_dana_masuk'] = DanaMasuk::where('tahun', $selectedTahun)->sum('total_dana_masuk');
-        }
-
-        $saldoAwalTahun = SisaSaldoKapitasi::where('tahun', $selectedTahun)
-            ->whereNull('bulan_id')
-            ->value('saldo_awal_tahun') ?? 0;
-
-        $sisaSaldoPerBulan = [];
-        $previousSaldo = $saldoAwalTahun;
-        $saldoSaatIni = 0;
-
-        if ($selectedTahun) {
-            foreach ($bulan as $b) {
-                $bulanId = $b->id;
-
-                $totalDanaMasuk = DanaMasuk::where('tahun', $selectedTahun)
-                    ->where('bulan_id', $bulanId)
-                    ->value('total_dana_masuk') ?? 0;
-
-                $totalBiayaKapitasi = RekapDanaKapitasi::where('tahun', $selectedTahun)
-                    ->where('bulan_id', $bulanId)
-                    ->whereNull('kategori_kapitasi_id')
-                    ->value('total_biaya_kapitasi') ?? 0;
-
-                $sisaSaldo = $previousSaldo + $totalDanaMasuk - $totalBiayaKapitasi;
-
-                $sisaSaldoPerBulan[] = [
-                    'nama_bulan' => $b->nama,
-                    'sisa_saldo' => $sisaSaldo,
-                ];
-
-                $previousSaldo = $sisaSaldo;
-            }
-
-            $saldoSaatIni = $previousSaldo;
-        }
-        return view('rekap.kapitasi', compact('bulan', 'tahun', 'selectedTahun', 'selectedBulan', 'kategori', 'grouped', 'annualTotals', 'saldoAwalTahun', 'saldoSaatIni', 'sisaSaldoPerBulan'));
-    }
-
     public function store(RekapKapitasiRequest $request)
     {
         $tahun = $request->integer('tahun');
-        $bulan_id = $request->integer('bulan_id');
+        $bulanId = $request->integer('bulan_id');
 
-        DB::transaction(function () use ($request, $tahun, $bulan_id) {
-            RekapBiayaService::kapitasi()->simpan($tahun, $bulan_id, $request->nilai());
-            $this->simpanDanaMasuk($request, $tahun, $bulan_id);
+        DB::transaction(function () use ($request, $tahun, $bulanId) {
+            $this->rekap()->simpan($tahun, $bulanId, $request->nilai());
+            $this->simpanDanaMasuk($request, $tahun, $bulanId);
         });
 
-        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
-            ->with('success', 'Data berhasil disimpan.');
+        return $this->kembali('Data berhasil disimpan.', $tahun, $bulanId);
     }
 
     public function update(RekapKapitasiRequest $request, int $tahun, int $bulan_id)
     {
         DB::transaction(function () use ($request, $tahun, $bulan_id) {
-            RekapBiayaService::kapitasi()->ubah($tahun, $bulan_id, $request->nilai());
+            $this->rekap()->ubah($tahun, $bulan_id, $request->nilai());
             $this->simpanDanaMasuk($request, $tahun, $bulan_id);
         });
 
-        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
-            ->with('success', 'Data berhasil diperbarui.');
+        return $this->kembali('Data berhasil diperbarui.', $tahun, $bulan_id);
     }
 
     public function destroy(int $tahun, int $bulan_id)
     {
-        DB::transaction(function () use ($tahun, $bulan_id) {
-            RekapBiayaService::kapitasi()->hapus($tahun, $bulan_id);
+        return DB::transaction(function () use ($tahun, $bulan_id) {
+            $respons = parent::destroy($tahun, $bulan_id);
             DanaMasuk::where('tahun', $tahun)->where('bulan_id', $bulan_id)->delete();
+
+            return $respons;
         });
-
-        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun])
-            ->with('success', 'Semua data untuk bulan ini berhasil dihapus.');
     }
 
-    public function validateRekap(int $tahun, int $bulan_id)
+    public function updateSaldoAwal(Request $request, int $tahun)
     {
-        RekapBiayaService::kapitasi()->validasi($tahun, $bulan_id);
-
-        return redirect()->route('rekap.kapitasi.index', ['tahun' => $tahun, 'bulan' => $bulan_id])
-            ->with('success', 'Data berhasil divalidasi.');
-    }
-
-    public function updateSaldoAwal(Request $request, $tahun)
-    {
-        $request->merge([
-            'saldo_awal_tahun' => str_replace('.', '', $request->saldo_awal_tahun),
-        ]);
-
-        $request->validate([
-            'saldo_awal_tahun' => 'required|integer|min:0|max:999999999999999',
-        ]);
+        $request->merge(['saldo_awal_tahun' => str_replace('.', '', $request->saldo_awal_tahun)]);
+        $request->validate(['saldo_awal_tahun' => 'required|integer|min:0|max:999999999999999']);
 
         SisaSaldoKapitasi::updateOrCreate(
             ['tahun' => $tahun],
-            [
-                'bulan_id' => null,
-                'saldo_awal_tahun' => $request->saldo_awal_tahun
-            ]
+            ['bulan_id' => null, 'saldo_awal_tahun' => $request->saldo_awal_tahun]
         );
 
-        return redirect()
-            ->route('rekap.kapitasi.index', ['tahun' => $tahun])
-            ->with('success', 'Saldo awal tahun berhasil diperbarui.');
+        return $this->kembali('Saldo awal tahun berhasil diperbarui.', $tahun);
+    }
+
+    protected function rekap(): RekapBiayaService
+    {
+        return RekapBiayaService::kapitasi();
+    }
+
+    protected function nama(): string
+    {
+        return 'kapitasi';
+    }
+
+    protected function berkasExport(int $tahun): array
+    {
+        return [new KapitasiExport($tahun), 'biaya_pemakaian_kapitasi'];
+    }
+
+    protected function dataTambahan(?int $tahun): array
+    {
+        $saldo = $tahun ? $this->rekap()->saldoKapitasi($tahun) : ['awal' => 0, 'danaMasuk' => [], 'sisa' => []];
+        $namaBulan = Bulan::pluck('nama', 'id');
+
+        return [
+            'saldoAwalTahun' => $saldo['awal'],
+            'saldoSaatIni' => array_values(array_reverse($saldo['sisa']))[0] ?? 0,
+            'danaMasuk' => $saldo['danaMasuk'],
+            'sisaSaldoPerBulan' => collect($saldo['sisa'])
+                ->map(fn ($sisa, $bulanId) => ['nama_bulan' => $namaBulan[$bulanId], 'sisa_saldo' => $sisa])
+                ->all(),
+        ];
     }
 
     private function simpanDanaMasuk(RekapKapitasiRequest $request, int $tahun, int $bulanId): void
