@@ -1,4 +1,6 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
+
+@section('title', 'Dashboard')
 
 @section('content')
 <div class="container py-4">
@@ -7,7 +9,7 @@
         Selamat datang, {{ $authUser->name }}! Anda masuk sebagai Admin Pusat.
     </div>
 
-    @include('layout.parts.pesan')
+    @include('layouts.admin-lte.parts.pesan')
 
     {{-- Tabs --}}
     <ul class="nav nav-tabs mb-3" id="dashboardTab" role="tablist">
@@ -47,11 +49,9 @@
                     <label for="bulan" class="form-label">Bulan</label>
                     <select name="bulan" class="form-select" id="bulan">
                         <option value="">Semua Bulan</option>
-                        @for ($i = 1; $i <= 12; $i++)
-                            <option value="{{ $i }}" {{ ($bulan == $i) ? 'selected' : '' }}>
-                            {{ DateTime::createFromFormat('!m', $i)->format('F') }}
-                            </option>
-                            @endfor
+                        @foreach (App\Support\NamaBulan::SEMUA as $nomor => $nama)
+                            <option value="{{ $nomor }}" @selected($bulan == $nomor)>{{ $nama }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -81,7 +81,7 @@
 
                     @if($validationStatus)
                     <div class="alert alert-info d-flex justify-content-between align-items-center">
-                        <span>Periode ini divalidasi pada {{ $validationStatus->approved_at->format('d M Y, H:i') }}</span>
+                        <span>Periode ini divalidasi pada {{ $validationStatus->approved_at->translatedFormat('d M Y, H:i') }}</span>
                         <form method="POST" action="{{ route('dashboard.unvalidate') }}" onsubmit="return confirm('Anda yakin ingin membatalkan validasi untuk periode ini?')">
                             @csrf
                             <input type="hidden" name="bulan" value="{{ $bulan }}">

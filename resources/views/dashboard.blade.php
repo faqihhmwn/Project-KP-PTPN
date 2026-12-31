@@ -1,4 +1,6 @@
-@extends('layout.app')
+@extends('layouts.admin-lte.app')
+
+@section('title', 'Dashboard')
 
 @section('content')
 <div class="container py-4">
@@ -12,7 +14,7 @@
         @endif
     </div>
 
-    @include('layout.parts.pesan')
+    @include('layouts.admin-lte.parts.pesan')
 
     {{-- Tabs --}}
     <ul class="nav nav-tabs mb-3" id="dashboardTab" role="tablist">
@@ -39,7 +41,6 @@
             {{-- Filter untuk Laporan --}}
             <form method="GET" action="{{ route('dashboard') }}" class="row g-2 align-items-end mb-4">
                 <input type="hidden" name="tab" value="laporan">
-                {{-- THIS IS THE MODIFIED PART FOR USERS --}}
                 <div class="col-md-3">
                     <label class="form-label">Unit</label>
                     <input type="text" class="form-control" value="{{ $authUser->unit->nama ?? '' }}" disabled>
@@ -50,11 +51,9 @@
                     <label for="bulan" class="form-label">Bulan</label>
                     <select name="bulan" class="form-select">
                         <option value="">Semua Bulan</option>
-                        @for ($i = 1; $i <= 12; $i++)
-                            <option value="{{ $i }}" {{ $bulan == $i ? 'selected' : '' }}>
-                            {{ DateTime::createFromFormat('!m', $i)->format('F') }}
-                            </option>
-                            @endfor
+                        @foreach (App\Support\NamaBulan::SEMUA as $nomor => $nama)
+                            <option value="{{ $nomor }}" @selected($bulan == $nomor)>{{ $nama }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -146,7 +145,6 @@
             {{-- Filter untuk Obat --}}
             <form method="GET" action="{{ route('dashboard') }}" class="mb-3 row g-2 align-items-end">
                 <input type="hidden" name="tab" value="obat">
-                {{-- THIS IS THE MODIFIED PART FOR USERS --}}
                 <div class="col-md-4">
                     <label class="form-label">Unit</label>
                     <input type="text" class="form-control" value="{{ $authUser->unit->nama ?? '' }}" disabled>

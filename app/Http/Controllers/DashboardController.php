@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Enums\JenisLaporan;
 use App\Models\LaporanBulanan;
 use App\Models\InputManual; // Tambahkan ini
 use App\Models\Unit;
@@ -12,7 +13,7 @@ use App\Models\Obat;
 use App\Models\Kategori; // Tambahkan ini
 use App\Exports\LaporanKesehatanRekapExport;
 use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Support\Str;
+use App\Support\NamaBulan;
 use App\Models\LaporanApproval;
 
 class DashboardController extends Controller
@@ -48,7 +49,7 @@ class DashboardController extends Controller
         if ($is_admin && $bulan && $tahun) {
             $validationStatus = LaporanApproval::where('bulan', $bulan)
                 ->where('tahun', $tahun)
-                ->where('kategori_id', 1) // Cek salah satu kategori saja sebagai sampel
+                ->where('kategori_id', JenisLaporan::Kependudukan) // Cek salah satu kategori saja sebagai sampel
                 ->first();
         }
 
@@ -58,7 +59,7 @@ class DashboardController extends Controller
                 $laporan = collect();
 
                 // --- PERUBAHAN UTAMA DI SINI ---
-                if ($kategori->id == 21) { // Jika KATEGORI KHUSUS
+                if ($kategori->id === JenisLaporan::KategoriKhusus->value) { // Jika KATEGORI KHUSUS
                     $query = InputManual::query(); // Ambil dari tabel input_manual
 
                     // Terapkan filter yang sama
@@ -114,23 +115,6 @@ class DashboardController extends Controller
             $obats = $obatQuery->get();
         }
 
-        $viewData = compact(
-            'ringkasan',
-            'bulan',
-            'tahun',
-            'authUser',
-            'is_admin',
-            'units',
-            'unitId',
-            'searchSubkategori',
-            'tab',
-            'obats',
-            'unitIdObat',
-            'bulanObat',
-            'tahunObat',
-            'searchNamaObat'
-        );
-
         $view = $is_admin ? 'admin-dashboard' : 'dashboard';
         return view($view, compact('ringkasan', 'bulan', 'tahun', 'authUser', 'is_admin', 'units', 'unitId', 'tab', 'obats', 'unitIdObat', 'searchNamaObat', 'searchJenisObat', 'searchSubkategori', 'validationStatus'));
     }
@@ -147,10 +131,10 @@ class DashboardController extends Controller
         $isAdmin = Auth::guard('admin')->check();
         $unitId = $isAdmin ? null : $this->unitIdPengguna();
 
-        $namaBulan = \Carbon\Carbon::createFromDate($tahun, $bulan, 1)->format('F');
+        $namaBulan = NamaBulan::dari($bulan);
         $fileName = 'REKAP_LAPORAN_KESEHATAN_' . strtoupper($namaBulan) . '_' . $tahun . '.xlsx';
 
-        return Excel::download(new \App\Exports\LaporanKesehatanRekapExport($bulan, $tahun, $unitId), $fileName);
+        return Excel::download(new LaporanKesehatanRekapExport($bulan, $tahun, $unitId), $fileName);
     }
 
     public function validatePeriod(Request $request)
