@@ -2,18 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MemvalidasiKadaluarsa;
 use App\Models\Obat;
-use App\Models\TransaksiObat;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\ObatExport;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use App\Models\RekapitulasiObat;
 use App\Models\RekapitulasiValidasiGlobal;
 
 class ObatController extends Controller
 {
+    use MemvalidasiKadaluarsa;
+
     public function index(Request $request)
     {
         // 1. Secara eksplisit gunakan guard 'web' untuk mendapatkan user
@@ -88,8 +91,6 @@ class ObatController extends Controller
 
         // Tambahan data stok dan unit_id
         $validated['stok_sisa'] = $validated['stok_awal'];
-        $validated['stok_masuk'] = 0;
-        $validated['stok_keluar'] = 0;
         $validated['unit_id'] = Auth::user()->unit_id;
 
         Obat::create($validated);
@@ -183,11 +184,10 @@ class ObatController extends Controller
             'harga_satuan' => 'required|numeric|min:0',
             'satuan' => 'required|string|max:50',
             'keterangan' => 'nullable|string',
-            'expired_date' => 'nullable|date|after_or_equal:today', // Validasi tanggal expired
+            'expired_date' => $this->aturanKadaluarsa($request, $obat),
         ], $messages);
 
         $obat->update($validated);
-        // $this->updateStokObat($obat);
 
         return redirect()->to($request->query('return_url', route('obat.index')))
             ->with('success', 'Obat berhasil diperbarui');
@@ -199,14 +199,11 @@ class ObatController extends Controller
         $this->pastikanMilikUnit($obat);
 
         try {
-            // Hapus semua transaksi terkait terlebih dahulu
-            $obat->transaksiObats()->delete();
-
-            // Hapus obat
+            // Soft delete: riwayat pemakaian dan penerimaan tetap tersimpan
             $obat->delete();
 
             return redirect()->route('obat.index')
-                ->with('success', 'Obat dan semua transaksi terkait berhasil dihapus.');
+                ->with('success', 'Obat berhasil dihapus dari daftar. Riwayatnya tetap tersimpan.');
         } catch (\Exception $e) {
             return redirect()->route('obat.index')
                 ->with('error', 'Gagal menghapus obat: ' . $e->getMessage());
@@ -234,10 +231,6 @@ class ObatController extends Controller
     // Ambil data obat
     $obats = Obat::query()
         ->where('unit_id', $userUnitId)
-        ->with(['transaksiObats' => function ($query) use ($bulan, $tahun) {
-            $query->whereMonth('tanggal', $bulan)
-                  ->whereYear('tanggal', $tahun);
-        }])
         ->orderBy('nama_obat')
         ->get();
 
@@ -265,10 +258,9 @@ class ObatController extends Controller
 
             $totalObat = Obat::where('unit_id', $unitId)->count();
 
-            $transaksiHariIni = TransaksiObat::whereHas('obat', function ($query) use ($unitId) {
-                $query->where('unit_id', $unitId);
-            })
-                ->whereDate('tanggal', \Carbon\Carbon::today())
+            $transaksiHariIni = RekapitulasiObat::where('unit_id', $unitId)
+                ->whereDate('tanggal', Carbon::today())
+                ->where('jumlah_keluar', '>', 0)
                 ->count();
         } catch (\Exception $e) {
             // Fallback values if database error

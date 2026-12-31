@@ -43,9 +43,14 @@ class ObatExport implements FromCollection, WithHeadings, WithMapping, WithStyle
 
     public function collection()
     {
-        // Ambil semua obat yang memiliki data rekap dalam rentang waktu ini
-        $obatIds = $this->rekapData->keys();
-        return Obat::with('unit')->whereIn('id', $obatIds)->get();
+        // Obat yang sudah dihapus tetap dilaporkan jika pernah dipakai dalam rentang waktu ini
+        $idTerpakai = $this->rekapData->filter(fn ($rekap) => $rekap->sum('jumlah_keluar') > 0)->keys();
+
+        return Obat::withTrashed()
+            ->with('unit')
+            ->whereIn('id', $this->rekapData->keys())
+            ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $idTerpakai))
+            ->get();
     }
 
     public function headings(): array

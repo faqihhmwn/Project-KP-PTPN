@@ -26,7 +26,7 @@ class AdminPenerimaanObatController extends Controller
         }
 
         $validated = Validator::make($request->all(), [
-            'obat_id'       => 'required|exists:obats,id',
+            'obat_id'       => 'required|exists:obats,id,deleted_at,NULL',
             'jumlah_masuk'  => 'required|integer|min:1',
             'tanggal_masuk' => 'required|date',
             'unit_id'       => 'required|exists:units,id', // Pastikan unit_id ikut divalidasi
@@ -63,7 +63,8 @@ class AdminPenerimaanObatController extends Controller
                 ],
                 [
                     'jumlah_masuk'  => $request->jumlah_masuk,
-                    'user_id'       => $admin->id, // Admin yang input
+                    'user_id'       => null,
+                    'admin_id'      => $admin->id,
                 ]
             );
 

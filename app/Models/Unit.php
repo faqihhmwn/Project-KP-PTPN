@@ -15,8 +15,4 @@ class Unit extends Model
     {
         return $this->hasMany(User::class);
     }
-    public function rekapBiayaKesehatans()
-    {
-        return $this->hasMany(RekapBiayaKesehatan::class);
-    }
 }

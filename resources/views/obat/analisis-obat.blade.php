@@ -60,7 +60,7 @@
                 <tbody>
                     @forelse ($data as $row)
                         <tr>
-                            <td>{{ $row->obat->nama_obat }}</td>
+                            <td>{{ $row->obat->nama_obat ?? 'Obat tidak ditemukan' }}{{ $row->obat?->trashed() ? ' (dihapus)' : '' }}</td>
                             <td>{{ $row->obat->jenis_obat ?? '-' }}</td>
                             <td>{{ \Carbon\Carbon::parse($row->tanggal)->format('d M Y') }}</td>
                             <td>{{ $row->jumlah_keluar }}</td>

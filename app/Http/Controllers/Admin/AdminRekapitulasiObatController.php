@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use App\Models\User;
 use App\Models\Unit;
 use App\Models\Obat;
 use App\Models\RekapitulasiValidasiGlobal;
@@ -106,7 +105,8 @@ class AdminRekapitulasiObatController extends Controller
                             'unit_id' => $unitId,
                         ],
                         [
-                            'user_id' => User::where('unit_id', $unitId)->first()?->id,
+                            'user_id' => null,
+                            'admin_id' => Auth::guard('admin')->id(),
                             'stok_awal' => $validated['stok_awal'],
                             'jumlah_keluar' => $validated['jumlah_keluar'],
                             'sisa_stok' => $sisaStok,
@@ -169,7 +169,8 @@ class AdminRekapitulasiObatController extends Controller
                     'unit_id' => Auth::guard('admin')->user()->unit_id,
                 ],
                 [
-                    'user_id' => User::where('unit_id', $obat->unit_id)->first()?->id,
+                    'user_id' => null,
+                    'admin_id' => Auth::guard('admin')->id(),
                     'stok_awal' => $validated['stok_awal'],
                     'jumlah_keluar' => $validated['jumlah_keluar'],
                     'sisa_stok' => $sisaStok,

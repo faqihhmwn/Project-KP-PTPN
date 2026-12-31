@@ -47,19 +47,15 @@ class RegionalController extends Controller
                         'bulan_id' => $bulanId,
                         'bulan' => $row->bulan->nama,
                         'tahun' => $row->tahun,
-                        'validasi' => null,
+                        'validasi' => false,
                         'kategori' => [],
                         'total_biaya_kesehatan' => 0
                     ];
                 }
 
-                // Baris ini mengambil status validasi dari salah satu record untuk bulan tersebut.
-                // Jika Anda memiliki banyak record untuk bulan yang sama, ini akan mengambil validasi dari record terakhir yang diproses.
-                // Idealnya, status validasi ini harus disimpan di record 'total_biaya_kesehatan' yang kategori_biaya_id-nya NULL.
-
-                $grouped[$bulanId]['validasi'] = $row->validasi ?? null;
-
                 if ($kategoriId === null) {
+                    // Status validasi hanya disimpan di baris total
+                    $grouped[$bulanId]['validasi'] = $row->validasi;
                     // --- LOKASI PERUBAHAN PERTAMA ---
                     // Mengambil data untuk 'total_biaya_kesehatan' dari kolom 'total_biaya_kesehatan'
                     $grouped[$bulanId]['total_biaya_kesehatan'] = $row->total_biaya_kesehatan;
@@ -136,7 +132,6 @@ class RegionalController extends Controller
                 'bulan_id' => $bulanId,
                 'tahun' => $tahun,
                 'total_biaya_kesehatan' => $totalBiayaKesehatanDetail,
-                'validasi' => null,
             ]);
             $totalBiayaKesehatanBulanIni += $totalBiayaKesehatanDetail;
         }
@@ -146,7 +141,6 @@ class RegionalController extends Controller
             'bulan_id' => $bulanId,
             'tahun' => $tahun,
             'total_biaya_kesehatan' => $totalBiayaKesehatanBulanIni,
-            'validasi' => null,
         ]);
 
         return redirect()->route('rekap.regional.index', [
@@ -171,7 +165,7 @@ class RegionalController extends Controller
                                         ->whereNull('kategori_biaya_id')
                                         ->first();
 
-        if ($totalRecord && $totalRecord->validasi !== null) {
+        if ($totalRecord && $totalRecord->validasi) {
             return redirect()->route('rekap.regional.index', [
                 'tahun' => $tahun,
                 'bulan_id' => $bulan_id,
@@ -220,7 +214,7 @@ class RegionalController extends Controller
                                         ->whereNull('kategori_biaya_id')
                                         ->first();
 
-        if ($totalRecord && $totalRecord->validasi !== null) {
+        if ($totalRecord && $totalRecord->validasi) {
             return redirect()->route('rekap.regional.index', [
                 'tahun' => $tahun,
                 'bulan' => $bulan_id,
@@ -243,7 +237,7 @@ class RegionalController extends Controller
                                         ->whereNull('kategori_biaya_id')
                                         ->firstOrFail();
 
-        $totalRecord->validasi = 'Tervalidasi';
+        $totalRecord->validasi = true;
         $totalRecord->save();
 
         return redirect()->route('rekap.regional.index', [

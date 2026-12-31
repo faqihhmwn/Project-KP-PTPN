@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\MemvalidasiKadaluarsa;
 use App\Models\Obat;
-use App\Models\TransaksiObat;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
@@ -16,6 +16,8 @@ use App\Models\RekapitulasiObat;
 
 class AdminObatController extends Controller
 {
+    use MemvalidasiKadaluarsa;
+
     public function index(Request $request)
     {
         $unitId = $request->input('unit_id');
@@ -124,7 +126,7 @@ class AdminObatController extends Controller
             RekapitulasiObat::create([
                 'obat_id' => $obat->id,
                 'unit_id' => $unit->id,
-                'tanggal' => now()->startOfMonth(),
+                'tanggal' => now()->startOfMonth()->toDateString(),
                 'bulan' => now()->format('m'),
                 'tahun' => now()->format('Y'),
                 'jumlah_masuk' => $validated['stok_awal'],
@@ -213,7 +215,7 @@ class AdminObatController extends Controller
             'harga_satuan' => 'required|numeric|min:0',
             'satuan' => 'required|string|max:50',
             'keterangan' => 'nullable|string',
-            'expired_date' => 'nullable|date|after_or_equal:today',
+            'expired_date' => $this->aturanKadaluarsa($request, $obat),
         ], $messages);
 
         // Ambil semua entri obat dengan nama yang sama (termasuk admin dan unit)
@@ -241,18 +243,12 @@ class AdminObatController extends Controller
             $allObatSama = Obat::where('nama_obat', $obat->nama_obat)->get();
 
             foreach ($allObatSama as $item) {
-                // Hapus semua transaksi terkait
-                $item->transaksiObats()->delete();
-
-                // Hapus rekapitulasi terkait
-                $item->rekapitulasiObat()->delete();
-
-                // Hapus obat
+                // Soft delete: riwayat pemakaian dan penerimaan tetap tersimpan
                 $item->delete();
             }
 
             return redirect()->route('admin.obat.index', ['unit_id' => $obat->unit_id])
-                ->with('success', 'Obat dan semua data terkait berhasil dihapus dari semua unit.');
+                ->with('success', 'Obat berhasil dihapus dari daftar semua unit. Riwayatnya tetap tersimpan.');
         } catch (\Exception $e) {
             return redirect()->route('admin.obat.index')
                 ->with('error', 'Gagal menghapus obat: ' . $e->getMessage());
@@ -336,10 +332,9 @@ class AdminObatController extends Controller
 
             $totalObat = Obat::where('unit_id', $unitId)->count();
 
-            $transaksiHariIni = TransaksiObat::whereHas('obat', function ($query) use ($unitId) {
-                $query->where('unit_id', $unitId);
-            })
-                ->whereDate('tanggal', \Carbon\Carbon::today())
+            $transaksiHariIni = RekapitulasiObat::where('unit_id', $unitId)
+                ->whereDate('tanggal', Carbon::today())
+                ->where('jumlah_keluar', '>', 0)
                 ->count();
         } catch (\Exception $e) {
             // Fallback values if database error

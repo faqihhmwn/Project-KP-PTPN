@@ -46,15 +46,15 @@ class BpjsController extends Controller
                         'bulan_id' => $bulanId,
                         'bulan' => $row->bulan->nama,
                         'tahun' => $row->tahun,
-                        'validasi' => null,
+                        'validasi' => false,
                         'kategori' => [],
                         'total_iuran_bpjs' => 0
                     ];
                 }
 
-                $grouped[$bulanId]['validasi'] = $row->validasi ?? null;
-
                 if ($kategoriId === null) {
+                    // Status validasi hanya disimpan di baris total
+                    $grouped[$bulanId]['validasi'] = $row->validasi;
                     $grouped[$bulanId]['total_iuran_bpjs'] = $row->total_iuran_bpjs;
                     $annualTotals['all_kategoris_total'] += $row->total_iuran_bpjs;
                 } else {
@@ -114,7 +114,6 @@ class BpjsController extends Controller
                 'bulan_id' => $bulanId,
                 'tahun' => $tahun,
                 'total_iuran_bpjs' => $totalIuranBpjsDetail,
-                'validasi' => null,
             ]);
             $totalIuranBpjsBulanIni += $totalIuranBpjsDetail;
         }
@@ -124,7 +123,6 @@ class BpjsController extends Controller
             'bulan_id' => $bulanId,
             'tahun' => $tahun,
             'total_iuran_bpjs' => $totalIuranBpjsBulanIni,
-            'validasi' => null,
         ]);
 
         return redirect()->route('rekap.bpjs.index', [
@@ -146,7 +144,7 @@ class BpjsController extends Controller
                                         ->whereNull('kategori_iuran_id')
                                         ->first();
 
-        if ($totalRecord && $totalRecord->validasi !== null) {
+        if ($totalRecord && $totalRecord->validasi) {
             return redirect()->route('rekap.bpjs.index', [
                 'tahun' => $tahun,
                 'bulan_id' => $bulan_id,
@@ -195,7 +193,7 @@ class BpjsController extends Controller
                                         ->whereNull('kategori_iuran_id')
                                         ->first();
 
-        if ($totalRecord && $totalRecord->validasi !== null) {
+        if ($totalRecord && $totalRecord->validasi) {
             return redirect()->route('rekap.bpjs.index', [
                 'tahun' => $tahun,
                 'bulan' => $bulan_id,
@@ -218,7 +216,7 @@ class BpjsController extends Controller
                                         ->whereNull('kategori_iuran_id')
                                         ->firstOrFail();
 
-        $totalRecord->validasi = 'Tervalidasi';
+        $totalRecord->validasi = true;
         $totalRecord->save();
 
         return redirect()->route('rekap.bpjs.index', [

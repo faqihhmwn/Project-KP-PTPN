@@ -12,7 +12,6 @@ class InputManual extends Model
     protected $table = 'input_manual';
 
     protected $fillable = [
-        'kategori_id',
         'unit_id',
         'user_id',
         'subkategori_id',

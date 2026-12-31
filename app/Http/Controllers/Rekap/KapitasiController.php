@@ -52,16 +52,16 @@ class KapitasiController extends Controller
                         'bulan_id' => $bulanId,
                         'bulan' => $row->bulan->nama,
                         'tahun' => $row->tahun,
-                        'validasi' => null,
+                        'validasi' => false,
                         'kategori' => [],
                         'total_biaya_kapitasi' => 0,
                         'total_dana_masuk' => $totalDanaMasuk
                     ];
                 }
 
-                // $grouped[$bulanId]['validasi'] = $row->validasi ?? null;
-
                 if ($kategoriId === null) {
+                    // Status validasi hanya disimpan di baris total
+                    $grouped[$bulanId]['validasi'] = $row->validasi;
                     $grouped[$bulanId]['total_biaya_kapitasi'] = $row->total_biaya_kapitasi;
                     $annualTotals['all_kategoris_total'] += $row->total_biaya_kapitasi;
                 } else {
@@ -158,7 +158,6 @@ class KapitasiController extends Controller
                 'bulan_id' => $bulanId,
                 'tahun' => $tahun,
                 'total_biaya_kapitasi' => $totalBiayaKapitasiDetail,
-                'validasi' => null,
             ]);
             $totalBiayaKapitasiBulanIni += $totalBiayaKapitasiDetail;
         }
@@ -168,7 +167,6 @@ class KapitasiController extends Controller
             'bulan_id' => $bulanId,
             'tahun' => $tahun,
             'total_biaya_kapitasi' => $totalBiayaKapitasiBulanIni,
-            'validasi' => null,
         ]);
 
         DanaMasuk::updateOrCreate(
@@ -199,7 +197,7 @@ class KapitasiController extends Controller
             ->whereNull('kategori_kapitasi_id')
             ->first();
 
-        if ($totalRecord && $totalRecord->validasi !== null) {
+        if ($totalRecord && $totalRecord->validasi) {
             return redirect()->route('rekap.kapitasi.index', [
                 'tahun' => $tahun,
                 'bulan_id' => $bulan_id,
@@ -258,7 +256,7 @@ class KapitasiController extends Controller
             ->whereNull('kategori_kapitasi_id')
             ->first();
 
-        if ($totalRecord && $totalRecord->validasi !== null) {
+        if ($totalRecord && $totalRecord->validasi) {
             return redirect()->route('rekap.kapitasi.index', [
                 'tahun' => $tahun,
                 'bulan' => $bulan_id,
@@ -285,7 +283,7 @@ class KapitasiController extends Controller
             ->whereNull('kategori_kapitasi_id')
             ->firstOrFail();
 
-        $totalRecord->validasi = 'Tervalidasi';
+        $totalRecord->validasi = true;
         $totalRecord->save();
 
         return redirect()->route('rekap.kapitasi.index', [

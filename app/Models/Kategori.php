@@ -13,6 +13,9 @@ class Kategori extends Model
 
     protected $fillable = ['nama'];
 
+    // Tabel ini tidak punya kolom created_at dan updated_at
+    public $timestamps = false;
+
     public function subkategori()
     {
         return $this->hasMany(SubKategori::class);

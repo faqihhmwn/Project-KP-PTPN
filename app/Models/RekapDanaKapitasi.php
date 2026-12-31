@@ -18,6 +18,12 @@ class RekapDanaKapitasi extends Model
         'cakupan_semua_kategori',
     ];
 
+    protected $casts = [
+        'validasi' => 'boolean',
+        'cakupan_semua_bulan' => 'boolean',
+        'cakupan_semua_kategori' => 'boolean',
+    ];
+
     // Relasi
     public function bulan()
     {

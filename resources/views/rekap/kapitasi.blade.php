@@ -165,7 +165,7 @@
                                     @endforeach
                                     <td class="bg-warning fw-bold">{{ number_format($row['total_biaya_kapitasi'] ?? 0, 0, ',', '.') }}
                                     </td>
-                                    <td class="text-center">{{ $row['validasi'] ?? '-' }}</td>
+                                    <td class="text-center">{{ $row['validasi'] ? 'Tervalidasi' : '-' }}</td>
                                     <td>
                                         @if (empty($row['validasi']))
                                             <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal"

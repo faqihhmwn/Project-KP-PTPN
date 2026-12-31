@@ -19,24 +19,36 @@ class RekapitulasiObat extends Model
         'tahun',
         'unit_id',
         'user_id',
+        'admin_id',
         'harga_satuan',
     ];
     public $timestamps = true;
 
-    protected $dates = [
-        'tanggal',
-        'created_at',
-        'updated_at'
+    // `tanggal` sengaja tidak di-cast: pencarian di controller membandingkannya sebagai teks Y-m-d
+    protected $casts = [
+        'harga_satuan' => 'decimal:2',
+        'total_biaya' => 'decimal:2',
     ];
 
+    /**
+     * Termasuk obat yang sudah dihapus, karena riwayatnya masih ditampilkan.
+     */
     public function obat()
     {
-        return $this->belongsTo(Obat::class, 'obat_id');
+        return $this->belongsTo(Obat::class, 'obat_id')->withTrashed();
     }
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Admin yang terakhir menyimpan; NULL jika disimpan oleh akun unit.
+     */
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class);
     }
 
     public function unit()

@@ -113,7 +113,7 @@
                                 <td>{{ number_format($row['kategori'][$k->id] ?? 0, 0, ',', '.') }}</td>
                             @endforeach
                             <td class="bg-warning fw-bold">{{ number_format($row['total_biaya_kesehatan'] ?? 0, 0, ',', '.') }}</td>
-                            <td class="text-center">{{ $row['validasi'] ?? '-' }}</td>
+                            <td class="text-center">{{ $row['validasi'] ? 'Tervalidasi' : '-' }}</td>
                             <td>
                                 @if (empty($row['validasi']))
                                     <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ $row['bulan_id'] }}{{ $row['tahun'] }}">

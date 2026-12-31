@@ -70,6 +70,7 @@ class PenerimaanObatController extends Controller
                 [
                     'jumlah_masuk' => $request->jumlah_masuk,
                     'user_id' => Auth::id(),
+                    'admin_id' => null,
                 ]
             );
 

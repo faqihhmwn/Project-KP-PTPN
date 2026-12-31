@@ -100,6 +100,7 @@ class RekapitulasiObatController extends Controller
                         ],
                         [
                             'user_id' => Auth::id(),
+                            'admin_id' => null,
                             'stok_awal' => $validated['stok_awal'],
                             'jumlah_keluar' => $validated['jumlah_keluar'],
                             'sisa_stok' => $sisaStok,
@@ -166,6 +167,7 @@ class RekapitulasiObatController extends Controller
                 ],
                 [
                     'user_id' => Auth::id(),
+                    'admin_id' => null,
                     'stok_awal' => $validated['stok_awal'],
                     'jumlah_keluar' => $validated['jumlah_keluar'],
                     'sisa_stok' => $sisaStok,
